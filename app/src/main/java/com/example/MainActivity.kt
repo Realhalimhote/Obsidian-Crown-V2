@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.game.ads.AdRewardType
 import com.example.game.model.SkillId
 import com.example.game.ui.GameViewModel
+import com.example.game.ui.components.AdLoadingDialog
 import com.example.game.ui.components.ChestRewardsDialog
 import com.example.game.ui.components.FloatingXpDropToast
 import com.example.game.ui.components.OfflineReportDialog
@@ -69,6 +70,7 @@ fun ObsidianCrownApp(viewModel: GameViewModel) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val bannerMsg by viewModel.bannerMessage.collectAsStateWithLifecycle()
   val pendingAdIntro by viewModel.pendingAdIntro.collectAsStateWithLifecycle()
+  val isWaitingForAdLoad by viewModel.isWaitingForAdLoad.collectAsStateWithLifecycle()
   val adSession by viewModel.activeAdSession.collectAsStateWithLifecycle()
   val adRemainingMs by viewModel.adRemainingMs.collectAsStateWithLifecycle()
   val activity = LocalContext.current.findActivity()
@@ -261,6 +263,10 @@ fun ObsidianCrownApp(viewModel: GameViewModel) {
         onWatchAd = { viewModel.confirmPendingRewardedAd(activity) },
         onSkip = { viewModel.dismissPendingAdIntro() },
       )
+    }
+
+    if (isWaitingForAdLoad) {
+      AdLoadingDialog(onCancel = { viewModel.cancelAdLoading() })
     }
 
     val activeAd = adSession

@@ -10,6 +10,16 @@ import kotlin.math.floor
 
 object CombatCalculator {
 
+  private val blessingsById: Map<String, PrayerBlessing> by lazy {
+    RecipeCatalog.prayerBlessings.associateBy { it.id }
+  }
+  private val shopUpgradesById: Map<String, PrestigeShopUpgrade> by lazy {
+    WorldCatalog.prestigeShopUpgrades.associateBy { it.id }
+  }
+  private val townProjectsById: Map<String, TownProjectDefinition> by lazy {
+    WorldCatalog.townProjects.associateBy { it.id }
+  }
+
   fun getWeather(nowMs: Long): WeatherType {
     // Deterministic 2-hour weather cycle
     val idx = ((nowMs / (2L * 60L * 60L * 1000L)) % WeatherType.entries.size).toInt().coerceAtLeast(0)
@@ -104,23 +114,34 @@ object CombatCalculator {
       }
     }
 
-    // Active Potions
-    val activePotions = state.activePotions.filter { it.expiresAtMs > nowMs }
-    fun potionPct(type: PotionEffectType): Double =
-      activePotions.filter { it.effectType == type }.maxOfOrNull { it.strengthPct } ?: 0.0
-
-    // Active Blessings
-    val activeBlessings = state.activeBlessings.filter { it.expiresAtMs > nowMs }
-    fun blessingPct(statKey: String): Double =
-      activeBlessings.sumOf { ab ->
-        val def = RecipeCatalog.prayerBlessings.find { it.id == ab.blessingId }
-        if (def?.statKey == statKey) def.bonusPct else 0.0
+    // Active Potions (zero-allocation scan)
+    fun potionPct(type: PotionEffectType): Double {
+      var best = 0.0
+      for (p in state.activePotions) {
+        if (p.effectType == type && p.expiresAtMs > nowMs && p.strengthPct > best) {
+          best = p.strengthPct
+        }
       }
+      return best
+    }
+
+    // Active Blessings (zero-allocation scan)
+    fun blessingPct(statKey: String): Double {
+      var sum = 0.0
+      for (ab in state.activeBlessings) {
+        if (ab.expiresAtMs > nowMs) {
+          val def = blessingsById[ab.blessingId]
+          if (def != null && def.statKey == statKey) sum += def.bonusPct
+        }
+      }
+      return sum
+    }
 
     // Prestige Shop Upgrades
     fun shopBonus(id: String): Double {
-      val lvl = state.prestigeShopLevels[id] ?: 0
-      val spec = WorldCatalog.prestigeShopUpgrades.find { it.id == id } ?: return 0.0
+      val lvl = state.prestigeShopLevels[id] ?: return 0.0
+      if (lvl <= 0) return 0.0
+      val spec = shopUpgradesById[id] ?: return 0.0
       return lvl * spec.bonusPerLevelPct
     }
 
@@ -128,10 +149,17 @@ object CombatCalculator {
     val collectionTier = state.discoveredItemIds.size / 10
     val collectionBonusPct = collectionTier * 2.0
 
-    // Achievements permanent bonuses
-    fun achBonus(key: String): Double = WorldCatalog.achievements
-      .filter { it.id in state.claimedAchievements && it.bonusKey == key }
-      .sumOf { it.bonusPct }
+    // Achievements permanent bonuses (zero-allocation scan)
+    fun achBonus(key: String): Double {
+      if (state.claimedAchievements.isEmpty()) return 0.0
+      var sum = 0.0
+      for (ach in WorldCatalog.achievements) {
+        if (ach.bonusKey == key && ach.id in state.claimedAchievements) {
+          sum += ach.bonusPct
+        }
+      }
+      return sum
+    }
 
     // Active Pet bonus
     val pet = state.activePetId?.let { WorldCatalog.getPet(it) }
@@ -146,7 +174,7 @@ object CombatCalculator {
     fun townBuff(id: String): Double {
       val exp = state.townBuffExpiresAtMs[id] ?: 0L
       if (exp <= nowMs) return 0.0
-      return WorldCatalog.townProjects.find { it.id == id }?.bonusPct ?: 0.0
+      return townProjectsById[id]?.bonusPct ?: 0.0
     }
 
     // Weather & Season

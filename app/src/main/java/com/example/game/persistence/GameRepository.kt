@@ -2,6 +2,8 @@ package com.example.game.persistence
 
 import com.example.game.engine.GameEngine
 import com.example.game.model.GameState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.util.zip.CRC32
 
@@ -20,15 +22,15 @@ class GameRepository(private val saveDao: SaveDao) {
   }
 
   suspend fun loadOrCreate(nowMs: Long): GameState {
-    val primary = saveDao.getSave("primary")
+    val primary = withContext(Dispatchers.IO) { saveDao.getSave("primary") }
     if (primary != null) {
-      val parsed = tryDecode(primary)
+      val parsed = withContext(Dispatchers.Default) { tryDecode(primary) }
       if (parsed != null) return parsed
     }
     // Corruption recovery: fall back to backup slot
-    val backup = saveDao.getSave("backup")
+    val backup = withContext(Dispatchers.IO) { saveDao.getSave("backup") }
     if (backup != null) {
-      val parsed = tryDecode(backup)
+      val parsed = withContext(Dispatchers.Default) { tryDecode(backup) }
       if (parsed != null) {
         save(parsed)
         return parsed
@@ -51,19 +53,23 @@ class GameRepository(private val saveDao: SaveDao) {
   }
 
   suspend fun save(state: GameState) {
-    val encoded = json.encodeToString(GameState.serializer(), state)
-    val crc = computeChecksum(encoded)
-    val now = state.lastActiveTimestampMs.takeIf { it > 0L } ?: System.currentTimeMillis()
-    val entity = SaveEntity(
-      slotId = "primary",
-      saveVersion = state.saveVersion,
-      stateJson = encoded,
-      checksum = crc,
-      updatedAtMs = now,
-    )
-    // Write primary, then rotate backup
-    saveDao.upsertSave(entity)
-    saveDao.upsertSave(entity.copy(slotId = "backup"))
+    val entity = withContext(Dispatchers.Default) {
+      val encoded = json.encodeToString(GameState.serializer(), state)
+      val crc = computeChecksum(encoded)
+      val now = state.lastActiveTimestampMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+      SaveEntity(
+        slotId = "primary",
+        saveVersion = state.saveVersion,
+        stateJson = encoded,
+        checksum = crc,
+        updatedAtMs = now,
+      )
+    }
+    // Write primary, then rotate backup on IO dispatcher
+    withContext(Dispatchers.IO) {
+      saveDao.upsertSave(entity)
+      saveDao.upsertSave(entity.copy(slotId = "backup"))
+    }
   }
 
   fun exportSaveJson(state: GameState): String {
@@ -78,7 +84,7 @@ class GameRepository(private val saveDao: SaveDao) {
   }
 
   suspend fun resetSave(nowMs: Long): GameState {
-    saveDao.clearAll()
+    withContext(Dispatchers.IO) { saveDao.clearAll() }
     val fresh = GameEngine.createNewGame(nowMs)
     save(fresh)
     return fresh

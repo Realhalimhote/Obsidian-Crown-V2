@@ -508,12 +508,50 @@ private fun InventoryTabView(state: GameState, viewModel: GameViewModel) {
 private fun EquipmentLoadoutView(state: GameState, nowMs: Long, viewModel: GameViewModel) {
   var loadout by remember { mutableStateOf(LoadoutType.MELEE) }
   var showDetailedStats by remember { mutableStateOf(false) }
-  val stats = CombatCalculator.computeDerivedStats(state, loadout, nowMs)
+  val weather = CombatCalculator.getWeather(nowMs)
+  val season = CombatCalculator.getSeason(nowMs)
+  val hasGatherAdBoost = state.adState.gatheringBoostExpiresAtMs > nowMs
+  val hasLuckAdBoost = state.adState.luckTonicExpiresAtMs > nowMs
+  val stats = remember(
+    loadout,
+    state.skills,
+    state.loadouts,
+    state.inventory.equipment,
+    state.inventory.stacks,
+    state.activePotions,
+    state.activeBlessings,
+    state.prestigeShopLevels,
+    state.discoveredItemIds.size,
+    state.claimedAchievements,
+    state.activePetId,
+    state.ownedPets,
+    state.accountPrestigeRank,
+    state.townBuffExpiresAtMs,
+    hasGatherAdBoost,
+    hasLuckAdBoost,
+    weather,
+    season,
+  ) {
+    CombatCalculator.computeDerivedStats(state, loadout, nowMs)
+  }
   val equipped = state.loadouts[loadout].orEmpty()
 
   val activePet = state.activePetId?.let { WorldCatalog.getPet(it) }
   val activePetRank = state.activePetId?.let { state.ownedPets[it] ?: 1 } ?: 0
   val activeBuffCount = state.activePotions.count { it.expiresAtMs > nowMs } + state.activeBlessings.count { it.expiresAtMs > nowMs }
+  val bestToolsByKind = remember(state.inventory.equipment) {
+    val best = mutableMapOf<ToolKind, Pair<Int, EquipmentInstance>>()
+    for (inst in state.inventory.equipment.values) {
+      val def = ItemCatalog.get(inst.itemId) ?: continue
+      val kind = def.toolKind ?: continue
+      val score = def.requiredLevel * 10 + inst.rarity.tier
+      val prev = best[kind]
+      if (prev == null || score > prev.first) {
+        best[kind] = score to inst
+      }
+    }
+    best.mapValues { it.value.second }
+  }
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
@@ -665,9 +703,7 @@ private fun EquipmentLoadoutView(state: GameState, nowMs: Long, viewModel: GameV
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           toolKinds.forEach { (kind, label) ->
-            val bestInst = state.inventory.equipment.values
-              .filter { ItemCatalog.get(it.itemId)?.toolKind == kind }
-              .maxByOrNull { (ItemCatalog.get(it.itemId)?.requiredLevel ?: 1) * 10 + it.rarity.tier }
+            val bestInst = bestToolsByKind[kind]
             val bestDef = bestInst?.itemId?.let { ItemCatalog.get(it) }
 
             Surface(
@@ -776,9 +812,17 @@ private fun ForgeTabView(state: GameState, viewModel: GameViewModel) {
 
 @Composable
 private fun CollectionTabView(state: GameState, viewModel: GameViewModel) {
-  val totalCatalog = ItemCatalog.items.size
+  val catalogItems = remember { ItemCatalog.items.values.toList() }
+  val equipmentCountById = remember(state.inventory.equipment) {
+    val counts = HashMap<String, Int>()
+    for (inst in state.inventory.equipment.values) {
+      counts[inst.itemId] = (counts[inst.itemId] ?: 0) + 1
+    }
+    counts
+  }
+  val totalCatalog = catalogItems.size
   val discovered = state.discoveredItemIds.size
-  val milestones = listOf(10, 25, 50, 100, 150)
+  val milestones = remember { listOf(10, 25, 50, 100, 150) }
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
@@ -797,7 +841,7 @@ private fun CollectionTabView(state: GameState, viewModel: GameViewModel) {
 
     item {
       LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(milestones) { m ->
+        items(milestones, key = { it }) { m ->
           val claimed = m in state.claimedCollectionMilestones
           val ready = discovered >= m && !claimed
           OutlinedButton(
@@ -815,9 +859,9 @@ private fun CollectionTabView(state: GameState, viewModel: GameViewModel) {
       }
     }
 
-    items(ItemCatalog.items.values.toList(), key = { it.id }) { item ->
+    items(catalogItems, key = { it.id }) { item ->
       val isDisc = item.id in state.discoveredItemIds
-      val owned = state.inventory.stacks[item.id] ?: state.inventory.equipment.values.count { it.itemId == item.id }.toLong()
+      val owned = state.inventory.stacks[item.id] ?: (equipmentCountById[item.id] ?: 0).toLong()
       Surface(color = BgSurface, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, BorderSubtle)) {
         Row(
           modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),

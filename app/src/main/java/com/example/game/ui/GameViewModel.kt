@@ -13,6 +13,7 @@ import com.example.game.engine.*
 import com.example.game.model.*
 import com.example.game.persistence.AppDatabase
 import com.example.game.persistence.GameRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val _pendingAdIntro = MutableStateFlow<AdRewardType?>(null)
   val pendingAdIntro: StateFlow<AdRewardType?> = _pendingAdIntro.asStateFlow()
 
+  private val _isWaitingForAdLoad = MutableStateFlow(false)
+  val isWaitingForAdLoad: StateFlow<Boolean> = _isWaitingForAdLoad.asStateFlow()
+
   private val _activeAdSession = MutableStateFlow<RewardedAdSession?>(null)
   val activeAdSession: StateFlow<RewardedAdSession?> = _activeAdSession.asStateFlow()
 
@@ -49,10 +53,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   val openedChestRewards: StateFlow<Pair<String, Map<String, Long>>?> = _openedChestRewards.asStateFlow()
 
   private var toastClearAtMs = 0L
+  private var adLoadWaitJob: Job? = null
 
   private var loaded = false
   private var lastTickMs = System.currentTimeMillis()
   private var lastSaveMs = System.currentTimeMillis()
+  private var lastSavedState: GameState? = null
 
   init {
     viewModelScope.launch {
@@ -70,14 +76,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       loaded = true
       if (afterOffline != restored) {
         repository.save(afterOffline)
+        lastSavedState = afterOffline
+      } else {
+        lastSavedState = restored
       }
       startTicker()
     }
   }
 
   fun initializeAds(context: Context) {
-    adManager.initializeSdk(context)
-    adManager.preloadRewardedInterstitial(context, adManager.resolveAdUnitId(_state.value.adState))
+    adManager.initializeSdk(context, adManager.resolveAdUnitId(_state.value.adState))
   }
 
   private fun startTicker() {
@@ -90,7 +98,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         lastTickMs = now
 
         if (delta > 0L) {
-          val res = GameEngine.advanceTick(_state.value, delta, now)
+          val cur = _state.value
+          val res = GameEngine.advanceTick(cur, delta, now)
           _state.value = res.state
           if (res.events.isNotEmpty()) {
             _floatingDropToast.value = res.events.first()
@@ -100,7 +109,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           }
           if (now - lastSaveMs >= 10_000L) {
             lastSaveMs = now
-            repository.save(_state.value)
+            val snapshot = _state.value
+            if (snapshot != lastSavedState) {
+              repository.save(snapshot)
+              lastSavedState = snapshot
+            }
           }
         }
       }
@@ -114,6 +127,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _state.value = stamped
     viewModelScope.launch {
       repository.save(stamped)
+      lastSavedState = stamped
     }
   }
 
@@ -124,9 +138,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     lastTickMs = now
     if (updated != _state.value) {
       _state.value = updated
-      viewModelScope.launch { repository.save(updated) }
+      viewModelScope.launch {
+        repository.save(updated)
+        lastSavedState = updated
+      }
     }
-    if (adManager.isNetworkAvailable() && !adManager.hasLoadedRewardedInterstitial()) {
+    if (adManager.isNetworkAvailable() && !adManager.hasLoadedAd()) {
       adManager.preloadRewardedInterstitial(getApplication(), adManager.resolveAdUnitId(_state.value.adState))
     }
   }
@@ -142,9 +159,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private fun mutateAndSave(transform: (GameState, Long) -> Pair<GameState, String?>) {
     val now = System.currentTimeMillis()
     val (next, msg) = transform(_state.value, now)
-    _state.value = next.copy(lastActiveTimestampMs = now)
+    val stamped = next.copy(lastActiveTimestampMs = now)
+    _state.value = stamped
     notifyUser(msg)
-    viewModelScope.launch { repository.save(_state.value) }
+    viewModelScope.launch {
+      repository.save(stamped)
+      lastSavedState = stamped
+    }
   }
 
   // --- OFFLINE REPORT ---
@@ -176,22 +197,76 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _pendingAdIntro.value = null
   }
 
+  fun cancelAdLoading() {
+    adLoadWaitJob?.cancel()
+    adLoadWaitJob = null
+    _isWaitingForAdLoad.value = false
+  }
+
   fun confirmPendingRewardedAd(activity: Activity?) {
     val rewardType = _pendingAdIntro.value ?: return
     _pendingAdIntro.value = null
     val cur = _state.value
     val unitId = adManager.resolveAdUnitId(cur.adState)
-    if (activity != null && adManager.hasLoadedRewardedInterstitial()) {
-      adManager.showLoadedRewardedInterstitial(
-        activity = activity,
-        adUnitId = unitId,
-        onUserEarnedReward = { grantRewardNow(rewardType, System.currentTimeMillis()) },
-        onDismissedWithoutReward = { notifyUser("Ad skipped — no reward granted.") },
-        onFallbackOfflineHerald = { startOfflineHeraldSession(rewardType) },
-      )
-    } else {
+
+    // Offline-first fallback applies ONLY when genuinely offline (no internet connectivity).
+    if (!adManager.isNetworkAvailable()) {
       startOfflineHeraldSession(rewardType)
+      return
     }
+
+    if (activity == null) {
+      notifyUser("Unable to display ad right now. Please try again.")
+      return
+    }
+
+    if (adManager.hasLoadedAd()) {
+      showLoadedRewardedAd(activity, rewardType, unitId)
+      return
+    }
+
+    // Online but ad is still loading or failed earlier: load on-demand with an 8s timeout; NEVER grant reward without ad completion.
+    adLoadWaitJob?.cancel()
+    _isWaitingForAdLoad.value = true
+    adLoadWaitJob = viewModelScope.launch {
+      delay(8_000L)
+      if (_isWaitingForAdLoad.value) {
+        _isWaitingForAdLoad.value = false
+        val detail = adManager.lastLoadError?.let { " ($it)" } ?: ""
+        notifyUser("Rewarded ad is not ready yet$detail. Please try again shortly.")
+      }
+    }
+
+    adManager.loadAdOnDemand(
+      activityOrAppContext = activity,
+      adUnitId = unitId,
+      onLoaded = {
+        if (_isWaitingForAdLoad.value) {
+          adLoadWaitJob?.cancel()
+          adLoadWaitJob = null
+          _isWaitingForAdLoad.value = false
+          showLoadedRewardedAd(activity, rewardType, unitId)
+        }
+      },
+      onFailed = { reason ->
+        if (_isWaitingForAdLoad.value) {
+          adLoadWaitJob?.cancel()
+          adLoadWaitJob = null
+          _isWaitingForAdLoad.value = false
+          notifyUser("Rewarded ad unavailable: $reason")
+        }
+      },
+    )
+  }
+
+  private fun showLoadedRewardedAd(activity: Activity, rewardType: AdRewardType, unitId: String) {
+    adManager.showLoadedAd(
+      activity = activity,
+      adUnitId = unitId,
+      onUserEarnedReward = { grantRewardNow(rewardType, System.currentTimeMillis()) },
+      onDismissedWithoutReward = { notifyUser("Ad closed early — no reward granted.") },
+      onFailedToShow = { err -> notifyUser("Ad failed to display: $err") },
+    )
   }
 
   private fun startOfflineHeraldSession(rewardType: AdRewardType) {

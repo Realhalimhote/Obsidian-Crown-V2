@@ -124,7 +124,9 @@ private fun MapRootView(
   onNavigateToForge: () -> Unit,
   onNavigateToCombat: () -> Unit,
 ) {
-  val combatLvl = BalanceConfig.combatLevel(state.skills.mapValues { it.value.level })
+  val combatLvl = remember(state.skills) {
+    BalanceConfig.combatLevel(state.skills.mapValues { it.value.level })
+  }
 
   LazyColumn(
     modifier = Modifier
@@ -399,8 +401,19 @@ private fun ObsidianCitadelGridView(
   onBack: () -> Unit,
   onSelectSection: (MapSubView) -> Unit,
 ) {
-  val readyQuests = WorldCatalog.quests.count { q ->
-    q.id !in state.claimedQuests && GameActions.metricValue(state, q.metricKey) >= q.targetAmount
+  val playtimeMinutes = state.totalPlaytimeMs / 60_000L
+  val readyQuests = remember(
+    state.claimedQuests,
+    state.metrics,
+    state.skills,
+    state.discoveredItemIds.size,
+    state.ownedPets.size,
+    state.unlockedRegions.size,
+    playtimeMinutes,
+  ) {
+    WorldCatalog.quests.count { q ->
+      q.id !in state.claimedQuests && GameActions.metricValue(state, q.metricKey) >= q.targetAmount
+    }
   }
   val activeTownBuffs = state.townBuffExpiresAtMs.count { it.value > nowMs }
 
@@ -421,7 +434,7 @@ private fun ObsidianCitadelGridView(
       verticalArrangement = Arrangement.spacedBy(8.dp),
       contentPadding = PaddingValues(vertical = 12.dp),
     ) {
-      items(cards.chunked(2)) { pair ->
+      items(cards.chunked(2), key = { it.first().title }) { pair ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           pair.forEach { card ->
             Surface(
@@ -487,7 +500,7 @@ private fun AdventurersGuildView(
       modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-      items(categories) { cat ->
+      items(categories, key = { it }) { cat ->
         FilterChip(
           selected = categoryFilter == cat,
           onClick = { categoryFilter = cat },
@@ -942,7 +955,7 @@ private fun WeatherCityView(nowMs: Long, onBack: () -> Unit) {
         }
       }
       item { Text("WEATHER CYCLE (2-HOUR INTERVALS)", fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary) }
-      items(WeatherType.entries) { w ->
+      items(WeatherType.entries, key = { it.name }) { w ->
         Surface(color = BgSurface, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, BorderSubtle)) {
           Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(w.displayName, style = MaterialTheme.typography.labelLarge)
@@ -951,7 +964,7 @@ private fun WeatherCityView(nowMs: Long, onBack: () -> Unit) {
         }
       }
       item { Text("SEASONAL CYCLE (7-DAY INTERVALS)", fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, color = TextSecondary) }
-      items(SeasonType.entries) { s ->
+      items(SeasonType.entries, key = { it.name }) { s ->
         Surface(color = BgSurface, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, BorderSubtle)) {
           Row(modifier = Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(s.displayName, style = MaterialTheme.typography.labelLarge)

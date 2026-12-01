@@ -77,7 +77,7 @@ fun ProductionSkillView(
 
     item {
       LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(categories) { cat ->
+        items(categories, key = { it }) { cat ->
           FilterChip(
             selected = selectedCategory == cat,
             onClick = { selectedCategory = cat },
@@ -167,9 +167,11 @@ fun EnchantingSkillView(
 ) {
   val shardsOwned = GameEngine.availableStack(state, "crystal_shard")
   val enchLvl = state.skills[SkillId.ENCHANTING]?.level ?: 1
-  val enhanceable = state.inventory.equipment.values
-    .filter { it.enhancementLevel < BalanceConfig.MAX_ENHANCEMENT_LEVEL }
-    .sortedByDescending { it.rarity.tier }
+  val enhanceable = remember(state.inventory.equipment) {
+    state.inventory.equipment.values
+      .filter { it.enhancementLevel < BalanceConfig.MAX_ENHANCEMENT_LEVEL }
+      .sortedByDescending { it.rarity.tier }
+  }
 
   LazyColumn(
     modifier = Modifier
@@ -282,7 +284,7 @@ fun PrayerSkillView(
     }
 
     item { Text("Ceremonial Offerings", style = MaterialTheme.typography.labelLarge) }
-    items(bones) { boneId ->
+    items(bones, key = { it }) { boneId ->
       val def = ItemCatalog.get(boneId) ?: return@items
       val owned = GameEngine.availableStack(state, boneId).toInt()
       val active = state.primaryActivity.type == PrimaryActivityType.PRAYER && state.primaryActivity.targetId == boneId

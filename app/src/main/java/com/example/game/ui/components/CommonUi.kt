@@ -55,8 +55,31 @@ fun TopHudBar(
   nowMs: Long,
   modifier: Modifier = Modifier,
 ) {
-  val stats = CombatCalculator.computeDerivedStats(state, LoadoutType.MELEE, nowMs)
-  val totalKills = state.monsterKills.values.sum()
+  val weather = CombatCalculator.getWeather(nowMs)
+  val season = CombatCalculator.getSeason(nowMs)
+  val hasGatherAdBoost = state.adState.gatheringBoostExpiresAtMs > nowMs
+  val hasLuckAdBoost = state.adState.luckTonicExpiresAtMs > nowMs
+  val stats = remember(
+    state.skills,
+    state.loadouts,
+    state.inventory.equipment,
+    state.activePotions,
+    state.activeBlessings,
+    state.prestigeShopLevels,
+    state.discoveredItemIds.size,
+    state.claimedAchievements,
+    state.activePetId,
+    state.ownedPets,
+    state.accountPrestigeRank,
+    state.townBuffExpiresAtMs,
+    hasGatherAdBoost,
+    hasLuckAdBoost,
+    weather,
+    season,
+  ) {
+    CombatCalculator.computeDerivedStats(state, LoadoutType.MELEE, nowMs)
+  }
+  val totalKills = remember(state.monsterKills) { state.monsterKills.values.sum() }
   val hpFrac = (state.currentHp.toFloat() / stats.maxHp.coerceAtLeast(1)).coerceIn(0f, 1f)
 
   Surface(
@@ -840,10 +863,10 @@ fun RewardedInterstitialIntroDialog(
         ) {
           Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-              text = if (availability == RewardedAdAvailability.ONLINE_PRELOADED) {
-                "Watch a short video ad to claim this reward."
-              } else {
-                "Offline mode: view the cached Patron Herald to claim this reward."
+              text = when (availability) {
+                RewardedAdAvailability.ONLINE_PRELOADED -> "Watch a short video ad to claim this reward."
+                RewardedAdAvailability.ONLINE_LOADING -> "Tap Watch Ad to load and display a short video ad."
+                else -> "Offline mode: view the cached Patron Herald to claim this reward."
               },
               style = MaterialTheme.typography.bodyMedium,
               color = TextPrimary,
@@ -919,13 +942,8 @@ fun RewardedAdHeraldDialog(
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val statusText = if (session.isAdMobIntro) {
-              "Rewarded ad starting in ${secs}s — watch to earn this reward"
-            } else {
-              "${session.availability.label} • ${secs}s"
-            }
             Text(
-              text = statusText,
+              text = "${session.availability.label} • ${secs}s",
               style = MaterialTheme.typography.labelMedium,
               color = AccentGold,
             )
@@ -948,6 +966,44 @@ fun RewardedAdHeraldDialog(
         modifier = Modifier.testTag("rewarded_ad_no_thanks_btn"),
       ) {
         Text("No Thanks", color = TextSecondary)
+      }
+    },
+  )
+}
+
+@Composable
+fun AdLoadingDialog(onCancel: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onCancel,
+    containerColor = BgSurface,
+    shape = RoundedCornerShape(14.dp),
+    title = {
+      Text("Loading Rewarded Ad", style = MaterialTheme.typography.titleLarge, color = AccentGold)
+    },
+    text = {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.padding(vertical = 8.dp),
+      ) {
+        CircularProgressIndicator(
+          color = AccentGold,
+          strokeWidth = 3.dp,
+          modifier = Modifier.size(28.dp),
+        )
+        Text(
+          text = "Fetching an ad from AdMob. Your reward will be granted once you finish watching.",
+          style = MaterialTheme.typography.bodyMedium,
+          color = TextSecondary,
+        )
+      }
+    },
+    confirmButton = {
+      TextButton(
+        onClick = onCancel,
+        modifier = Modifier.testTag("ad_loading_cancel_btn"),
+      ) {
+        Text("Cancel", color = TextSecondary)
       }
     },
   )

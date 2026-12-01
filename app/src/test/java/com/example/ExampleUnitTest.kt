@@ -273,6 +273,9 @@ class ExampleUnitTest {
     )
     assertEquals(RewardedAdAvailability.OFFLINE_CACHED_HERALD, adMgr.checkAvailability(state.adState, baseNowMs))
 
+    assertFalse(adMgr.hasLoadedAd())
+    assertFalse(adMgr.isNetworkAvailable())
+
     val maxHp = CombatCalculator.computeDerivedStats(state, LoadoutType.MELEE, baseNowMs).maxHp
     // 1. Extra Life Revive
     val reviveRes = adMgr.applyReward(state, AdRewardType.EXTRA_LIFE_REVIVE, maxHp, baseNowMs)
@@ -301,5 +304,42 @@ class ExampleUnitTest {
     )
     assertEquals(RewardedAdAvailability.DAILY_LIMIT_REACHED, adMgr.checkAvailability(capped.adState, baseNowMs))
     assertFalse(adMgr.applyReward(capped, AdRewardType.COMBAT_LUCK_TONIC, maxHp, baseNowMs).granted)
+  }
+
+  @Test
+  fun advanceTick_preservesUnchangedBuffsAndMetrics_andPurgesExpiredOnBoundary() {
+    val activePotion = ActivePotionState(
+      potionId = "pot_attack_1",
+      effectType = PotionEffectType.ATTACK,
+      strengthPct = 10.0,
+      expiresAtMs = baseNowMs + 30_000L,
+    )
+    val expiredPotion = ActivePotionState(
+      potionId = "pot_strength_1",
+      effectType = PotionEffectType.STRENGTH,
+      strengthPct = 10.0,
+      expiresAtMs = baseNowMs + 5_000L,
+    )
+    val activeBlessing = ActiveBlessingState(blessingId = "bless_valor", expiresAtMs = baseNowMs + 30_000L)
+    val expiredBlessing = ActiveBlessingState(blessingId = "bless_fortune", expiresAtMs = baseNowMs + 5_000L)
+
+    val initial = GameEngine.createNewGame(baseNowMs).copy(
+      totalPlaytimeMs = 59_000L,
+      metrics = mapOf("playtime_minutes" to 0L),
+      activePotions = listOf(activePotion, expiredPotion),
+      activeBlessings = listOf(activeBlessing, expiredBlessing),
+    )
+
+    // Sub-second tick before expiry or minute rollover preserves exact list/map references
+    val tick1 = GameEngine.advanceTick(initial, 250L, baseNowMs + 250L).state
+    assertSame(initial.metrics, tick1.metrics)
+    assertSame(initial.activePotions, tick1.activePotions)
+    assertSame(initial.activeBlessings, tick1.activeBlessings)
+
+    // Tick crossing both minute rollover (59s -> 64s) and buff expiry (5s)
+    val tick2 = GameEngine.advanceTick(initial, 5_500L, baseNowMs + 5_500L).state
+    assertEquals(1L, tick2.metrics["playtime_minutes"])
+    assertEquals(listOf(activePotion), tick2.activePotions)
+    assertEquals(listOf(activeBlessing), tick2.activeBlessings)
   }
 }

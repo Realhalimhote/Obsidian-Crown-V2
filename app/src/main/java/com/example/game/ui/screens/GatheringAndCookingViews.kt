@@ -40,7 +40,30 @@ fun MiningSkillView(
   val isMining = state.primaryActivity.type == PrimaryActivityType.MINING
   val miningLvl = state.skills[SkillId.MINING]?.level ?: 1
   val masteryLvl = BalanceConfig.masteryLevelFromXp(state.activityMasteryXp["mining"] ?: 0.0)
-  val stats = CombatCalculator.computeDerivedStats(state, LoadoutType.SKILLING, nowMs)
+  val weather = CombatCalculator.getWeather(nowMs)
+  val season = CombatCalculator.getSeason(nowMs)
+  val hasGatherAdBoost = state.adState.gatheringBoostExpiresAtMs > nowMs
+  val hasLuckAdBoost = state.adState.luckTonicExpiresAtMs > nowMs
+  val stats = remember(
+    state.skills,
+    state.loadouts,
+    state.inventory.equipment,
+    state.activePotions,
+    state.activeBlessings,
+    state.prestigeShopLevels,
+    state.discoveredItemIds.size,
+    state.claimedAchievements,
+    state.activePetId,
+    state.ownedPets,
+    state.accountPrestigeRank,
+    state.townBuffExpiresAtMs,
+    hasGatherAdBoost,
+    hasLuckAdBoost,
+    weather,
+    season,
+  ) {
+    CombatCalculator.computeDerivedStats(state, LoadoutType.SKILLING, nowMs)
+  }
   val intervalMs = if (isMining) state.primaryActivity.effectiveDurationMs
   else BalanceConfig.effectiveDurationMs(BalanceConfig.miningBaseIntervalMs(), stats.gatheringSpeedBonusPct)
   val progress = if (isMining && state.primaryActivity.effectiveDurationMs > 0L) {
@@ -161,7 +184,30 @@ fun FishingSkillView(
   val isFishing = state.primaryActivity.type == PrimaryActivityType.FISHING
   val fishLvl = state.skills[SkillId.FISHING]?.level ?: 1
   val masteryLvl = BalanceConfig.masteryLevelFromXp(state.activityMasteryXp["fishing"] ?: 0.0)
-  val stats = CombatCalculator.computeDerivedStats(state, LoadoutType.SKILLING, nowMs)
+  val weather = CombatCalculator.getWeather(nowMs)
+  val season = CombatCalculator.getSeason(nowMs)
+  val hasGatherAdBoost = state.adState.gatheringBoostExpiresAtMs > nowMs
+  val hasLuckAdBoost = state.adState.luckTonicExpiresAtMs > nowMs
+  val stats = remember(
+    state.skills,
+    state.loadouts,
+    state.inventory.equipment,
+    state.activePotions,
+    state.activeBlessings,
+    state.prestigeShopLevels,
+    state.discoveredItemIds.size,
+    state.claimedAchievements,
+    state.activePetId,
+    state.ownedPets,
+    state.accountPrestigeRank,
+    state.townBuffExpiresAtMs,
+    hasGatherAdBoost,
+    hasLuckAdBoost,
+    weather,
+    season,
+  ) {
+    CombatCalculator.computeDerivedStats(state, LoadoutType.SKILLING, nowMs)
+  }
   val intervalMs = if (isFishing) state.primaryActivity.effectiveDurationMs
   else BalanceConfig.effectiveDurationMs(BalanceConfig.fishingBaseIntervalMs(), stats.gatheringSpeedBonusPct)
   val progress = if (isFishing && state.primaryActivity.effectiveDurationMs > 0L) {
@@ -386,7 +432,7 @@ fun CookingSkillView(
   }
 
   val cookLvl = state.skills[SkillId.COOKING]?.level ?: 1
-  val availableFuelLogs = RecipeCatalog.trees.mapNotNull { ItemCatalog.get(it.logItemId) }
+  val availableFuelLogs = remember { RecipeCatalog.trees.mapNotNull { ItemCatalog.get(it.logItemId) } }
   var selectedRecipe by remember { mutableStateOf(RecipeCatalog.cookingRecipes.first()) }
   var selectedFuelLog by remember { mutableStateOf(availableFuelLogs.first()) }
   var quantity by remember { mutableIntStateOf(10) }

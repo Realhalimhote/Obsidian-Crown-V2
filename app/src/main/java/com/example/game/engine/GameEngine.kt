@@ -655,27 +655,29 @@ object GameEngine {
 
   fun advanceTick(state: GameState, deltaMs: Long, nowMs: Long, random: Random = Random): StepTickResult {
     if (deltaMs <= 0L) return StepTickResult(state)
+    val nextPlaytimeMs = state.totalPlaytimeMs + deltaMs
+    val expiredPotion = state.activePotions.any { it.expiresAtMs <= nowMs }
+    val expiredBlessing = state.activeBlessings.any { it.expiresAtMs <= nowMs }
     var cur = state.copy(
       lastActiveTimestampMs = nowMs,
-      totalPlaytimeMs = state.totalPlaytimeMs + deltaMs,
-    )
-    // Purge expired buffs cleanly
-    cur = cur.copy(
-      activePotions = cur.activePotions.filter { it.expiresAtMs > nowMs },
-      activeBlessings = cur.activeBlessings.filter { it.expiresAtMs > nowMs },
+      totalPlaytimeMs = nextPlaytimeMs,
+      activePotions = if (expiredPotion) state.activePotions.filter { it.expiresAtMs > nowMs } else state.activePotions,
+      activeBlessings = if (expiredBlessing) state.activeBlessings.filter { it.expiresAtMs > nowMs } else state.activeBlessings,
     )
     if (cur.recoveryUntilMs in 1L..nowMs) {
       val stats = CombatCalculator.computeDerivedStats(cur, LoadoutType.MELEE, nowMs)
       cur = cur.copy(recoveryUntilMs = 0L, currentHp = stats.maxHp)
     }
 
-    val events = mutableListOf<String>()
+    var events: MutableList<String>? = null
 
     // 1. Advance Passive Cooking concurrently
     if (cur.cookingBatch != null) {
       val cookRes = advanceCooking(cur, deltaMs, nowMs, random)
       cur = cookRes.state
-      events += cookRes.events
+      if (cookRes.events.isNotEmpty()) {
+        events = (events ?: mutableListOf()).apply { addAll(cookRes.events) }
+      }
     }
 
     // 2. Advance Primary Activity
@@ -686,12 +688,16 @@ object GameEngine {
         else -> advanceTimedPrimary(cur, deltaMs, nowMs, random)
       }
       cur = primRes.state
-      events += primRes.events
+      if (primRes.events.isNotEmpty()) {
+        events = (events ?: mutableListOf()).apply { addAll(primRes.events) }
+      }
     }
 
-    cur = incrementMetric(cur, "playtime_minutes", 0L)
-    cur = cur.copy(metrics = cur.metrics + ("playtime_minutes" to (cur.totalPlaytimeMs / 60_000L)))
-    return StepTickResult(cur, events)
+    val newMinutes = cur.totalPlaytimeMs / 60_000L
+    if (cur.metrics["playtime_minutes"] != newMinutes) {
+      cur = cur.copy(metrics = cur.metrics + ("playtime_minutes" to newMinutes))
+    }
+    return StepTickResult(cur, events ?: emptyList())
   }
 
   private fun advanceCooking(state: GameState, deltaMs: Long, nowMs: Long, random: Random): StepTickResult {

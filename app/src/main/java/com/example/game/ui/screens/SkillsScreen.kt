@@ -60,10 +60,11 @@ fun SkillsScreen(
     return
   }
 
-  val combatSkills = listOf(SkillId.ATTACK, SkillId.STRENGTH, SkillId.DEFENSE, SkillId.RANGED)
-  val skillingSkills = SkillId.entries.filter { it !in combatSkills }
-  val combatLvl = BalanceConfig.combatLevel(state.skills.mapValues { it.value.level })
-  val totalLvl = state.skills.values.sumOf { it.level }
+  val combatSkills = remember { listOf(SkillId.ATTACK, SkillId.STRENGTH, SkillId.DEFENSE, SkillId.RANGED) }
+  val skillingSkills = remember { SkillId.entries.filter { it !in listOf(SkillId.ATTACK, SkillId.STRENGTH, SkillId.DEFENSE, SkillId.RANGED) } }
+  val combatLvl = remember(state.skills) { BalanceConfig.combatLevel(state.skills.mapValues { it.value.level }) }
+  val totalLvl = remember(state.skills) { state.skills.values.sumOf { it.level } }
+  val totalPrestige = remember(state.skills) { state.skills.values.sumOf { it.prestigeRank } }
 
   LazyColumn(
     modifier = Modifier
@@ -102,7 +103,6 @@ fun SkillsScreen(
               style = MaterialTheme.typography.bodyMedium,
               color = TextSecondary,
             )
-            val totalPrestige = state.skills.values.sumOf { it.prestigeRank }
             if (totalPrestige > 0) {
               Text("Prestige $totalPrestige", style = MaterialTheme.typography.labelLarge, color = AccentGold)
             }
@@ -122,7 +122,7 @@ fun SkillsScreen(
       )
     }
 
-    items(combatSkills.chunked(3)) { rowSkills ->
+    items(combatSkills.chunked(3), key = { "combat_${it.first().name}" }) { rowSkills ->
       SkillGridRow(
         rowSkills = rowSkills,
         state = state,
@@ -141,7 +141,7 @@ fun SkillsScreen(
       )
     }
 
-    items(skillingSkills.chunked(3)) { rowSkills ->
+    items(skillingSkills.chunked(3), key = { "skilling_${it.first().name}" }) { rowSkills ->
       SkillGridRow(
         rowSkills = rowSkills,
         state = state,
@@ -310,8 +310,30 @@ private fun SkillDetailScreen(
   var showPrestigeConfirm by remember { mutableStateOf(false) }
   val sp = state.skills[skill] ?: SkillProgress()
   val isActive = isSkillCurrentlyActive(state, skill)
+  val weather = CombatCalculator.getWeather(nowMs)
   val season = CombatCalculator.getSeason(nowMs)
-  val stats = CombatCalculator.computeDerivedStats(state, LoadoutType.SKILLING, nowMs)
+  val hasGatherAdBoost = state.adState.gatheringBoostExpiresAtMs > nowMs
+  val hasLuckAdBoost = state.adState.luckTonicExpiresAtMs > nowMs
+  val stats = remember(
+    state.skills,
+    state.loadouts,
+    state.inventory.equipment,
+    state.activePotions,
+    state.activeBlessings,
+    state.prestigeShopLevels,
+    state.discoveredItemIds.size,
+    state.claimedAchievements,
+    state.activePetId,
+    state.ownedPets,
+    state.accountPrestigeRank,
+    state.townBuffExpiresAtMs,
+    hasGatherAdBoost,
+    hasLuckAdBoost,
+    weather,
+    season,
+  ) {
+    CombatCalculator.computeDerivedStats(state, LoadoutType.SKILLING, nowMs)
+  }
   val goals by viewModel.skillGoals.collectAsState()
   val goalLevel = goals[skill]
   var showGoalDialog by remember { mutableStateOf(false) }
@@ -655,10 +677,11 @@ fun SkillSceneAndTelemetrySection(
         }
 
         if (s.resourcesObtained.isNotEmpty()) {
+          val obtainedList = remember(s.resourcesObtained) { s.resourcesObtained.entries.toList() }
           HorizontalDivider(color = BorderSubtle)
           Text("Items Gathered", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
           LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(s.resourcesObtained.entries.toList()) { (itemId, qty) ->
+            items(obtainedList, key = { it.key }) { (itemId, qty) ->
               val name = ItemCatalog.get(itemId)?.name ?: itemId
               Surface(color = BgInset, shape = RoundedCornerShape(6.dp), border = BorderStroke(1.dp, BorderSubtle)) {
                 Text(

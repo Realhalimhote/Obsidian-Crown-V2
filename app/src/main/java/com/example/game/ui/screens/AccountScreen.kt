@@ -88,10 +88,12 @@ private fun ProfileTabView(state: GameState, viewModel: GameViewModel) {
   var showImportDialog by remember { mutableStateOf(false) }
   var importText by remember { mutableStateOf("") }
 
-  val combatLvl = BalanceConfig.combatLevel(state.skills.mapValues { it.value.level })
-  val totalLvl = state.skills.values.sumOf { it.level }
-  val totalXp = state.skills.values.sumOf { it.lifetimeXp }.toLong()
-  val totalKills = state.monsterKills.values.sum()
+  val combatLvl = remember(state.skills) {
+    BalanceConfig.combatLevel(state.skills.mapValues { it.value.level })
+  }
+  val totalLvl = remember(state.skills) { state.skills.values.sumOf { it.level } }
+  val totalXp = remember(state.skills) { state.skills.values.sumOf { it.lifetimeXp }.toLong() }
+  val totalKills = remember(state.monsterKills) { state.monsterKills.values.sum() }
   val offlineCap = OfflineSimulator.offlineCapMs(state)
 
   LazyColumn(
@@ -356,6 +358,9 @@ private fun BoonsAndShopTabView(state: GameState, nowMs: Long, viewModel: GameVi
   val activity = LocalContext.current.findActivity()
   val remAds = viewModel.adManager.remainingDailyAds(state.adState, nowMs)
   val avail = viewModel.adManager.checkAvailability(state.adState, nowMs)
+  val boons = remember {
+    listOf(AdRewardType.GATHERING_RESOURCE_BOOST, AdRewardType.COMBAT_LUCK_TONIC, AdRewardType.EXTRA_LIFE_REVIVE)
+  }
 
   LazyColumn(
     modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
@@ -376,8 +381,7 @@ private fun BoonsAndShopTabView(state: GameState, nowMs: Long, viewModel: GameVi
       }
     }
 
-    val boons = listOf(AdRewardType.GATHERING_RESOURCE_BOOST, AdRewardType.COMBAT_LUCK_TONIC, AdRewardType.EXTRA_LIFE_REVIVE)
-    items(boons) { reward ->
+    items(boons, key = { it.name }) { reward ->
       val activeText = when (reward) {
         AdRewardType.GATHERING_RESOURCE_BOOST -> if (state.adState.gatheringBoostExpiresAtMs > nowMs) {
           "Active (${formatDuration(state.adState.gatheringBoostExpiresAtMs - nowMs)})"

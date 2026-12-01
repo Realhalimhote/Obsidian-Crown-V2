@@ -111,7 +111,32 @@ private fun BattleTabView(
   val activity = LocalContext.current.findActivity()
   val style = state.automation.preferredStyle
   val loadout = if (style == CombatStyle.RANGED) LoadoutType.RANGED else LoadoutType.MELEE
-  val stats = CombatCalculator.computeDerivedStats(state, loadout, nowMs)
+  val weather = CombatCalculator.getWeather(nowMs)
+  val season = CombatCalculator.getSeason(nowMs)
+  val hasGatherAdBoost = state.adState.gatheringBoostExpiresAtMs > nowMs
+  val hasLuckAdBoost = state.adState.luckTonicExpiresAtMs > nowMs
+  val stats = remember(
+    loadout,
+    state.skills,
+    state.loadouts,
+    state.inventory.equipment,
+    state.inventory.stacks,
+    state.activePotions,
+    state.activeBlessings,
+    state.prestigeShopLevels,
+    state.discoveredItemIds.size,
+    state.claimedAchievements,
+    state.activePetId,
+    state.ownedPets,
+    state.accountPrestigeRank,
+    state.townBuffExpiresAtMs,
+    hasGatherAdBoost,
+    hasLuckAdBoost,
+    weather,
+    season,
+  ) {
+    CombatCalculator.computeDerivedStats(state, loadout, nowMs)
+  }
   val isFighting = state.primaryActivity.type == PrimaryActivityType.COMBAT || state.primaryActivity.type == PrimaryActivityType.HUNTING
   val enc = state.combatEncounter
   val activeMonster = WorldCatalog.getMonster(enc.monsterId)
@@ -130,7 +155,8 @@ private fun BattleTabView(
       .mapNotNull { ItemCatalog.get(it.key) }
   }
   val currentRegion = WorldCatalog.getRegion(selectedRegionId) ?: WorldCatalog.regions.first()
-  val regionMonsters = currentRegion.monsterIds.mapNotNull { WorldCatalog.getMonster(it) }
+  val regionMonsters = remember(currentRegion.id) { currentRegion.monsterIds.mapNotNull { WorldCatalog.getMonster(it) } }
+  val unlockedRegions = remember(state.unlockedRegions) { WorldCatalog.regions.filter { it.id in state.unlockedRegions } }
 
   LazyColumn(
     modifier = Modifier
@@ -209,7 +235,7 @@ private fun BattleTabView(
 
           if (style == CombatStyle.MELEE) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-              items(MeleeTrainingFocus.entries) { focus ->
+              items(MeleeTrainingFocus.entries, key = { it.name }) { focus ->
                 FilterChip(
                   selected = state.automation.meleeFocus == focus,
                   onClick = { viewModel.updateAutomation { it.copy(meleeFocus = focus) } },
@@ -485,7 +511,7 @@ private fun BattleTabView(
           )
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-          items(WorldCatalog.regions.filter { it.id in state.unlockedRegions }, key = { it.id }) { reg ->
+          items(unlockedRegions, key = { it.id }) { reg ->
             FilterChip(
               selected = reg.id == currentRegion.id,
               onClick = { onSelectRegion(reg.id) },
@@ -743,7 +769,7 @@ private fun EnemyPickerView(
       }
     }
 
-    items(region.monsterIds) { mId ->
+    items(region.monsterIds, key = { it }) { mId ->
       val monster = WorldCatalog.getMonster(mId) ?: return@items
       val kills = state.monsterKills[mId] ?: 0L
       val dropsText = monster.lootTable.joinToString { ItemCatalog.get(it.itemId)?.name ?: it.itemId }
@@ -821,7 +847,7 @@ private fun HuntingTabView(
     }
 
     if (state.huntingUnlocked) {
-      items(targets) { mId ->
+      items(targets, key = { it }) { mId ->
         val m = WorldCatalog.getMonster(mId) ?: return@items
         Surface(
           color = BgSurface,
@@ -883,7 +909,7 @@ private fun HuntingTabView(
 
 @Composable
 private fun MonsterMasteryView(state: GameState) {
-  val allMonsters = WorldCatalog.monsters.values.toList()
+  val allMonsters = remember { WorldCatalog.monsters.values.toList() }
   val milestones = listOf(100L, 500L, 1_000L, 2_500L, 5_000L, 10_000L, 25_000L, 50_000L)
 
   LazyColumn(

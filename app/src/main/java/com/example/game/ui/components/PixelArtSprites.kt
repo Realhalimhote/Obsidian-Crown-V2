@@ -75,8 +75,24 @@ private data class PixelGrid(
   val palette: Map<Char, Color>,
 )
 
+private val defaultPixelGridCache = HashMap<String, PixelGrid>(64)
+
 private fun resolvePixelGrid(key: String, accentOverride: Color?): PixelGrid {
   val k = key.lowercase()
+  if (accentOverride == null) {
+    synchronized(defaultPixelGridCache) {
+      defaultPixelGridCache[k]?.let { return it }
+    }
+    val built = buildPixelGrid(k, null)
+    synchronized(defaultPixelGridCache) {
+      defaultPixelGridCache.getOrPut(k) { built }
+    }
+    return built
+  }
+  return buildPixelGrid(k, accentOverride)
+}
+
+private fun buildPixelGrid(k: String, accentOverride: Color?): PixelGrid {
   return when {
     k.contains("sword") || k.contains("dagger") || k.contains("spear") -> PixelGrid(
       12, 12,

@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import com.example.game.data.BalanceConfig
 import com.example.game.model.AdBoostState
 import com.example.game.model.GameState
@@ -13,6 +15,8 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
 import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 
@@ -49,17 +53,22 @@ enum class AdRewardType(
 }
 
 enum class RewardedAdAvailability(val label: String) {
-  ONLINE_PRELOADED("AdMob Rewarded Interstitial Ready"),
+  ONLINE_PRELOADED("Rewarded Ad Ready"),
+  ONLINE_LOADING("Loading Rewarded Ad"),
   OFFLINE_CACHED_HERALD("Offline Herald Ready"),
   PATRON_PASS_INSTANT("Patron Pass (Instant)"),
   DAILY_LIMIT_REACHED("Daily Limit Reached"),
+}
+
+private enum class AdFormatMode {
+  REWARDED_INTERSTITIAL,
+  REWARDED,
 }
 
 data class AdUnitConfig(
   val appId: String = "ca-app-pub-7863837204146938~1565024104",
   val unitId: String = "ca-app-pub-7863837204146938/7161244958",
   val dailyCap: Int = 12,
-  val introNoticeDurationMs: Long = 2500L,
   val watchDurationMs: Long = 5000L,
   val gatheringBoostDurationMs: Long = 30L * 60L * 1000L,
   val luckTonicDurationMs: Long = 20L * 60L * 1000L,
@@ -74,7 +83,6 @@ data class RewardedAdSession(
   val unitId: String,
   val durationMs: Long,
   val startedAtMs: Long,
-  val isAdMobIntro: Boolean = false,
 )
 
 interface RewardedAdGateway {
@@ -95,92 +103,235 @@ class OfflineFirstRewardedAdManager(
 ) : RewardedAdGateway {
 
   private var rewardedInterstitialAd: RewardedInterstitialAd? = null
+  private var rewardedAd: RewardedAd? = null
+  private var preferredFormat: AdFormatMode = AdFormatMode.REWARDED_INTERSTITIAL
   private var isSdkInitialized = false
+  private var isInitializingSdk = false
   private var isLoadingAd = false
+  @Volatile
+  var lastLoadError: String? = null
+    private set
+
+  private val pendingCallbacks = mutableListOf<Pair<() -> Unit, (String) -> Unit>>()
 
   fun resolveAdUnitId(adState: AdBoostState): String {
     val raw = adState.adUnitId
     return if (raw.isBlank() || raw.startsWith("obsidian-crown/")) config.unitId else raw
   }
 
-  fun initializeSdk(activityOrAppContext: Context? = context) {
-    val ctx = activityOrAppContext?.applicationContext ?: return
-    if (isSdkInitialized) return
+  private fun runOnMain(block: () -> Unit) {
     try {
-      MobileAds.initialize(ctx) {
-        preloadRewardedInterstitial(ctx)
+      val mainLooper = Looper.getMainLooper()
+      if (mainLooper == null || Looper.myLooper() == mainLooper) {
+        block()
+      } else {
+        Handler(mainLooper).post(block)
       }
-      isSdkInitialized = true
     } catch (_: Throwable) {
-      // Safe fallback in headless unit / Robolectric environments
+      block()
     }
   }
+
+  fun initializeSdk(activityOrAppContext: Context? = context, adUnitId: String = config.unitId) {
+    val ctx = activityOrAppContext?.applicationContext ?: return
+    if (isSdkInitialized) {
+      preloadRewardedInterstitial(ctx, adUnitId)
+      return
+    }
+    if (isInitializingSdk) return
+    isInitializingSdk = true
+    runOnMain {
+      try {
+        MobileAds.initialize(ctx) {
+          isSdkInitialized = true
+          isInitializingSdk = false
+          preloadRewardedInterstitial(ctx, adUnitId)
+        }
+      } catch (_: Throwable) {
+        isInitializingSdk = false
+        // Safe fallback in headless unit / Robolectric environments
+      }
+    }
+  }
+
+  fun hasLoadedAd(): Boolean = rewardedInterstitialAd != null || rewardedAd != null
+
+  fun hasLoadedRewardedInterstitial(): Boolean = hasLoadedAd()
 
   fun preloadRewardedInterstitial(activityOrAppContext: Context? = context, adUnitId: String = config.unitId) {
     val ctx = activityOrAppContext?.applicationContext ?: return
-    if (rewardedInterstitialAd != null || isLoadingAd || !isNetworkAvailable()) return
-    isLoadingAd = true
-    try {
-      val request = AdRequest.Builder().build()
-      RewardedInterstitialAd.load(
-        ctx,
-        adUnitId,
-        request,
-        object : RewardedInterstitialAdLoadCallback() {
-          override fun onAdLoaded(ad: RewardedInterstitialAd) {
-            rewardedInterstitialAd = ad
-            isLoadingAd = false
-          }
+    if (hasLoadedAd() || isLoadingAd || !isNetworkAvailable()) return
+    loadAdInternal(ctx, adUnitId, allowFormatFallback = true)
+  }
 
-          override fun onAdFailedToLoad(loadAdError: LoadAdError) {
-            rewardedInterstitialAd = null
-            isLoadingAd = false
-          }
-        },
-      )
-    } catch (_: Throwable) {
-      rewardedInterstitialAd = null
-      isLoadingAd = false
+  fun loadAdOnDemand(
+    activityOrAppContext: Context? = context,
+    adUnitId: String = config.unitId,
+    onLoaded: () -> Unit,
+    onFailed: (String) -> Unit,
+  ) {
+    val ctx = activityOrAppContext?.applicationContext
+    if (ctx == null || !isNetworkAvailable()) {
+      onFailed("No internet connection")
+      return
+    }
+    if (hasLoadedAd()) {
+      onLoaded()
+      return
+    }
+    pendingCallbacks.add(onLoaded to onFailed)
+    if (!isLoadingAd) {
+      loadAdInternal(ctx, adUnitId, allowFormatFallback = true)
     }
   }
 
-  fun hasLoadedRewardedInterstitial(): Boolean = rewardedInterstitialAd != null
+  private fun loadAdInternal(ctx: Context, adUnitId: String, allowFormatFallback: Boolean) {
+    isLoadingAd = true
+    lastLoadError = null
+    runOnMain {
+      try {
+        val request = AdRequest.Builder().build()
+        when (preferredFormat) {
+          AdFormatMode.REWARDED_INTERSTITIAL -> loadAsRewardedInterstitial(ctx, adUnitId, request, allowFormatFallback)
+          AdFormatMode.REWARDED -> loadAsStandardRewarded(ctx, adUnitId, request, allowFormatFallback)
+        }
+      } catch (t: Throwable) {
+        isLoadingAd = false
+        val msg = t.message ?: "SDK unavailable"
+        lastLoadError = msg
+        dispatchLoadFailure(msg)
+      }
+    }
+  }
+
+  private fun loadAsRewardedInterstitial(
+    ctx: Context,
+    adUnitId: String,
+    request: AdRequest,
+    allowFormatFallback: Boolean,
+  ) {
+    RewardedInterstitialAd.load(
+      ctx,
+      adUnitId,
+      request,
+      object : RewardedInterstitialAdLoadCallback() {
+        override fun onAdLoaded(ad: RewardedInterstitialAd) {
+          rewardedInterstitialAd = ad
+          rewardedAd = null
+          isLoadingAd = false
+          lastLoadError = null
+          dispatchLoadSuccess()
+        }
+
+        override fun onAdFailedToLoad(loadAdError: LoadAdError) {
+          rewardedInterstitialAd = null
+          if (allowFormatFallback && isFormatMismatchError(loadAdError)) {
+            preferredFormat = AdFormatMode.REWARDED
+            loadAsStandardRewarded(ctx, adUnitId, request, allowFormatFallback = false)
+            return
+          }
+          isLoadingAd = false
+          val msg = "${loadAdError.message} (code ${loadAdError.code})"
+          lastLoadError = msg
+          dispatchLoadFailure(msg)
+        }
+      },
+    )
+  }
+
+  private fun loadAsStandardRewarded(
+    ctx: Context,
+    adUnitId: String,
+    request: AdRequest,
+    allowFormatFallback: Boolean,
+  ) {
+    RewardedAd.load(
+      ctx,
+      adUnitId,
+      request,
+      object : RewardedAdLoadCallback() {
+        override fun onAdLoaded(ad: RewardedAd) {
+          rewardedAd = ad
+          rewardedInterstitialAd = null
+          isLoadingAd = false
+          lastLoadError = null
+          dispatchLoadSuccess()
+        }
+
+        override fun onAdFailedToLoad(loadAdError: LoadAdError) {
+          rewardedAd = null
+          if (allowFormatFallback && isFormatMismatchError(loadAdError)) {
+            preferredFormat = AdFormatMode.REWARDED_INTERSTITIAL
+            loadAsRewardedInterstitial(ctx, adUnitId, request, allowFormatFallback = false)
+            return
+          }
+          isLoadingAd = false
+          val msg = "${loadAdError.message} (code ${loadAdError.code})"
+          lastLoadError = msg
+          dispatchLoadFailure(msg)
+        }
+      },
+    )
+  }
+
+  private fun isFormatMismatchError(err: LoadAdError): Boolean {
+    val m = err.message.lowercase()
+    return err.code == AdRequest.ERROR_CODE_INVALID_REQUEST ||
+      m.contains("format") ||
+      m.contains("mismatch") ||
+      m.contains("doesn't match")
+  }
+
+  private fun dispatchLoadSuccess() {
+    val callbacks = pendingCallbacks.toList()
+    pendingCallbacks.clear()
+    callbacks.forEach { it.first() }
+  }
+
+  private fun dispatchLoadFailure(reason: String) {
+    val callbacks = pendingCallbacks.toList()
+    pendingCallbacks.clear()
+    callbacks.forEach { it.second(reason) }
+  }
 
   /**
-   * Displays the loaded AdMob Rewarded Interstitial ad on [activity].
-   * Uses an idempotent reward flag to protect against callback ordering variance.
-   * Automatically preloads the next ad on dismissal or failure.
+   * Displays the loaded AdMob ad on [activity].
+   * Rewards are granted strictly when [OnUserEarnedRewardListener] fires — never on failure or early dismissal.
    */
-  fun showLoadedRewardedInterstitial(
+  fun showLoadedAd(
     activity: Activity,
     adUnitId: String = config.unitId,
     onUserEarnedReward: () -> Unit,
     onDismissedWithoutReward: () -> Unit,
-    onFallbackOfflineHerald: () -> Unit,
+    onFailedToShow: (String) -> Unit,
   ) {
-    val ad = rewardedInterstitialAd
-    if (ad == null) {
+    val interstitial = rewardedInterstitialAd
+    val standard = rewardedAd
+    if (interstitial == null && standard == null) {
       preloadRewardedInterstitial(activity, adUnitId)
-      if (!isNetworkAvailable()) onFallbackOfflineHerald() else onDismissedWithoutReward()
+      onFailedToShow(lastLoadError ?: "Ad not loaded yet")
       return
     }
 
     var rewardGranted = false
-    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+    val callback = object : FullScreenContentCallback() {
       override fun onAdShowedFullScreenContent() {
         rewardedInterstitialAd = null
+        rewardedAd = null
       }
 
       override fun onAdFailedToShowFullScreenContent(adError: AdError) {
         rewardedInterstitialAd = null
+        rewardedAd = null
         preloadRewardedInterstitial(activity, adUnitId)
         if (!rewardGranted) {
-          if (!isNetworkAvailable()) onFallbackOfflineHerald() else onDismissedWithoutReward()
+          onFailedToShow(adError.message)
         }
       }
 
       override fun onAdDismissedFullScreenContent() {
         rewardedInterstitialAd = null
+        rewardedAd = null
         preloadRewardedInterstitial(activity, adUnitId)
         if (!rewardGranted) {
           onDismissedWithoutReward()
@@ -188,17 +339,33 @@ class OfflineFirstRewardedAdManager(
       }
     }
 
-    try {
-      ad.show(activity) { _ ->
+    runOnMain {
+      try {
+        if (interstitial != null) {
+          interstitial.fullScreenContentCallback = callback
+          interstitial.show(activity) {
+            if (!rewardGranted) {
+              rewardGranted = true
+              onUserEarnedReward()
+            }
+          }
+        } else if (standard != null) {
+          standard.fullScreenContentCallback = callback
+          standard.show(activity) {
+            if (!rewardGranted) {
+              rewardGranted = true
+              onUserEarnedReward()
+            }
+          }
+        }
+      } catch (t: Throwable) {
+        rewardedInterstitialAd = null
+        rewardedAd = null
+        preloadRewardedInterstitial(activity, adUnitId)
         if (!rewardGranted) {
-          rewardGranted = true
-          onUserEarnedReward()
+          onFailedToShow(t.message ?: "Unable to present ad")
         }
       }
-    } catch (_: Throwable) {
-      rewardedInterstitialAd = null
-      preloadRewardedInterstitial(activity, adUnitId)
-      if (!isNetworkAvailable()) onFallbackOfflineHerald() else onDismissedWithoutReward()
     }
   }
 
@@ -219,10 +386,10 @@ class OfflineFirstRewardedAdManager(
     val dayIndex = nowMs / (24L * 60L * 60L * 1000L)
     val watchedToday = if (adState.lastAdDayIndex == dayIndex) adState.dailyAdsWatched else 0
     if (watchedToday >= config.dailyCap) return RewardedAdAvailability.DAILY_LIMIT_REACHED
-    return if (rewardedInterstitialAd != null || isNetworkAvailable()) {
-      RewardedAdAvailability.ONLINE_PRELOADED
-    } else {
-      RewardedAdAvailability.OFFLINE_CACHED_HERALD
+    return when {
+      hasLoadedAd() -> RewardedAdAvailability.ONLINE_PRELOADED
+      isNetworkAvailable() -> RewardedAdAvailability.ONLINE_LOADING
+      else -> RewardedAdAvailability.OFFLINE_CACHED_HERALD
     }
   }
 

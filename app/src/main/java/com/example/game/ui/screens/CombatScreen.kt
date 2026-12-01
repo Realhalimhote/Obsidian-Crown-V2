@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +31,7 @@ import com.example.game.model.*
 import com.example.game.ui.GameViewModel
 import com.example.game.ui.components.PixelSprite
 import com.example.game.ui.components.WeatherCitadelStrip
+import com.example.game.ui.components.findActivity
 import com.example.ui.theme.*
 
 private enum class CombatTab(val title: String) {
@@ -106,6 +108,7 @@ private fun BattleTabView(
   selectedRegionId: String,
   onSelectRegion: (String) -> Unit,
 ) {
+  val activity = LocalContext.current.findActivity()
   val style = state.automation.preferredStyle
   val loadout = if (style == CombatStyle.RANGED) LoadoutType.RANGED else LoadoutType.MELEE
   val stats = CombatCalculator.computeDerivedStats(state, loadout, nowMs)
@@ -370,7 +373,7 @@ private fun BattleTabView(
             Text("Defeated — Recovering (${remSec}s)", style = MaterialTheme.typography.titleMedium, color = AccentDanger)
             Text("All prior loot and experience were retained.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             OutlinedButton(
-              onClick = { viewModel.requestOptInRewardedAd(AdRewardType.EXTRA_LIFE_REVIVE) },
+              onClick = { viewModel.requestOptInRewardedAd(AdRewardType.EXTRA_LIFE_REVIVE, activity) },
               shape = RoundedCornerShape(8.dp),
               border = BorderStroke(1.dp, AccentGold),
               colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGold),

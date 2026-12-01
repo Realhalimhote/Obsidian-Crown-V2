@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +25,7 @@ import com.example.game.engine.GameActions
 import com.example.game.engine.OfflineSimulator
 import com.example.game.model.GameState
 import com.example.game.ui.GameViewModel
+import com.example.game.ui.components.findActivity
 import com.example.game.ui.components.formatDuration
 import com.example.ui.theme.*
 
@@ -351,6 +353,7 @@ private fun PrestigeTabView(state: GameState, viewModel: GameViewModel) {
 
 @Composable
 private fun BoonsAndShopTabView(state: GameState, nowMs: Long, viewModel: GameViewModel) {
+  val activity = LocalContext.current.findActivity()
   val remAds = viewModel.adManager.remainingDailyAds(state.adState, nowMs)
   val avail = viewModel.adManager.checkAvailability(state.adState, nowMs)
 
@@ -398,7 +401,7 @@ private fun BoonsAndShopTabView(state: GameState, nowMs: Long, viewModel: GameVi
             }
           }
           OutlinedButton(
-            onClick = { viewModel.requestOptInRewardedAd(reward) },
+            onClick = { viewModel.requestOptInRewardedAd(reward, activity) },
             shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, AccentGold),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGold),

@@ -1,5 +1,8 @@
 package com.example.game.ui.components
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.game.ads.AdRewardType
+import com.example.game.ads.RewardedAdAvailability
 import com.example.game.ads.RewardedAdSession
 import com.example.game.data.BalanceConfig
 import com.example.game.data.ItemCatalog
@@ -789,12 +794,101 @@ fun ChestRewardsDialog(
 }
 
 @Composable
+fun RewardedInterstitialIntroDialog(
+  rewardType: AdRewardType,
+  availability: RewardedAdAvailability,
+  onWatchAd: () -> Unit,
+  onSkip: () -> Unit,
+) {
+  AlertDialog(
+    onDismissRequest = onSkip,
+    containerColor = BgSurface,
+    shape = RoundedCornerShape(14.dp),
+    title = {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = "Rewarded Interstitial",
+          style = MaterialTheme.typography.titleLarge,
+          color = AccentGold,
+        )
+        IconButton(onClick = onSkip, modifier = Modifier.size(32.dp)) {
+          Icon(Icons.Outlined.Close, contentDescription = "Skip", tint = TextSecondary)
+        }
+      }
+    },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+          text = "${rewardType.title} (${rewardType.durationLabel})",
+          style = MaterialTheme.typography.titleMedium,
+          color = TextPrimary,
+        )
+        Text(
+          text = rewardType.benefitSummary,
+          style = MaterialTheme.typography.bodyMedium,
+          color = TextSecondary,
+        )
+        Surface(
+          color = BgInset,
+          shape = RoundedCornerShape(8.dp),
+          border = BorderStroke(1.dp, BorderSubtle),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+              text = if (availability == RewardedAdAvailability.ONLINE_PRELOADED) {
+                "Watch a short video ad to claim this reward."
+              } else {
+                "Offline mode: view the cached Patron Herald to claim this reward."
+              },
+              style = MaterialTheme.typography.bodyMedium,
+              color = TextPrimary,
+            )
+            Text(
+              text = "You can skip now without penalty, or close early without earning the reward.",
+              style = MaterialTheme.typography.labelSmall,
+              color = TextSecondary,
+            )
+          }
+        }
+      }
+    },
+    confirmButton = {
+      OutlinedButton(
+        onClick = onWatchAd,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, AccentGold),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGold),
+        modifier = Modifier.testTag("ad_intro_watch_btn"),
+      ) {
+        Icon(Icons.Outlined.PlayCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Watch Ad", fontWeight = FontWeight.Bold)
+      }
+    },
+    dismissButton = {
+      TextButton(
+        onClick = onSkip,
+        modifier = Modifier.testTag("ad_intro_skip_btn"),
+      ) {
+        Text("No Thanks", color = TextSecondary)
+      }
+    },
+  )
+}
+
+@Composable
 fun RewardedAdHeraldDialog(
   session: RewardedAdSession,
   remainingMs: Long,
   onCancel: () -> Unit,
 ) {
   val progress = (1f - remainingMs.toFloat() / session.durationMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+  val secs = ((remainingMs + 999L) / 1000L).coerceAtLeast(1L)
   AlertDialog(
     onDismissRequest = onCancel,
     containerColor = BgSurface,
@@ -825,8 +919,13 @@ fun RewardedAdHeraldDialog(
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val statusText = if (session.isAdMobIntro) {
+              "Rewarded ad starting in ${secs}s — watch to earn this reward"
+            } else {
+              "${session.availability.label} • ${secs}s"
+            }
             Text(
-              text = "${session.availability.label} • ${((remainingMs + 999L) / 1000L)}s",
+              text = statusText,
               style = MaterialTheme.typography.labelMedium,
               color = AccentGold,
             )
@@ -844,11 +943,20 @@ fun RewardedAdHeraldDialog(
       }
     },
     confirmButton = {
-      TextButton(onClick = onCancel) {
-        Text("Cancel", color = TextSecondary)
+      TextButton(
+        onClick = onCancel,
+        modifier = Modifier.testTag("rewarded_ad_no_thanks_btn"),
+      ) {
+        Text("No Thanks", color = TextSecondary)
       }
     },
   )
+}
+
+tailrec fun Context.findActivity(): Activity? = when (this) {
+  is Activity -> this
+  is ContextWrapper -> baseContext.findActivity()
+  else -> null
 }
 
 fun formatDuration(ms: Long): String {

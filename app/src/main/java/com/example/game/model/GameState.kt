@@ -42,7 +42,7 @@ data class AdBoostState(
   val lastAdDayIndex: Long = 0L,
   val totalAdsWatched: Long = 0L,
   val patronPassUnlocked: Boolean = false,
-  val adUnitId: String = "obsidian-crown/rewarded-boon-unit-1",
+  val adUnitId: String = "ca-app-pub-7863837204146938/7161244958",
   val deferredOfflineTokens: Int = 0,
 )
 

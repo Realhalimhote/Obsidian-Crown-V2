@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -30,7 +31,9 @@ import com.example.game.ui.components.FloatingXpDropToast
 import com.example.game.ui.components.OfflineReportDialog
 import com.example.game.ui.components.PersistentActivityStatusBar
 import com.example.game.ui.components.RewardedAdHeraldDialog
+import com.example.game.ui.components.RewardedInterstitialIntroDialog
 import com.example.game.ui.components.TopHudBar
+import com.example.game.ui.components.findActivity
 import com.example.game.ui.screens.*
 import com.example.ui.theme.*
 
@@ -52,6 +55,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    viewModel.initializeAds(this)
     setContent {
       ObsidianCrownTheme {
         ObsidianCrownApp(viewModel = viewModel)
@@ -64,8 +68,10 @@ class MainActivity : ComponentActivity() {
 fun ObsidianCrownApp(viewModel: GameViewModel) {
   val state by viewModel.state.collectAsStateWithLifecycle()
   val bannerMsg by viewModel.bannerMessage.collectAsStateWithLifecycle()
+  val pendingAdIntro by viewModel.pendingAdIntro.collectAsStateWithLifecycle()
   val adSession by viewModel.activeAdSession.collectAsStateWithLifecycle()
   val adRemainingMs by viewModel.adRemainingMs.collectAsStateWithLifecycle()
+  val activity = LocalContext.current.findActivity()
   val floatingDropToast by viewModel.floatingDropToast.collectAsStateWithLifecycle()
   val openedChestRewards by viewModel.openedChestRewards.collectAsStateWithLifecycle()
 
@@ -243,7 +249,17 @@ fun ObsidianCrownApp(viewModel: GameViewModel) {
       OfflineReportDialog(
         report = pendingReport,
         onClaimNormal = { viewModel.dismissOfflineReport() },
-        onWatchAdDouble = { viewModel.requestOptInRewardedAd(AdRewardType.DOUBLE_OFFLINE_CLAIM) },
+        onWatchAdDouble = { viewModel.requestOptInRewardedAd(AdRewardType.DOUBLE_OFFLINE_CLAIM, activity) },
+      )
+    }
+
+    val introReward = pendingAdIntro
+    if (introReward != null) {
+      RewardedInterstitialIntroDialog(
+        rewardType = introReward,
+        availability = viewModel.adManager.checkAvailability(state.adState, nowMs),
+        onWatchAd = { viewModel.confirmPendingRewardedAd(activity) },
+        onSkip = { viewModel.dismissPendingAdIntro() },
       )
     }
 

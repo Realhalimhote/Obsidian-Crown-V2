@@ -264,6 +264,13 @@ class ExampleUnitTest {
       ),
     )
 
+    assertEquals("ca-app-pub-7863837204146938~1565024104", adMgr.config.appId)
+    assertEquals("ca-app-pub-7863837204146938/7161244958", adMgr.config.unitId)
+    assertEquals("ca-app-pub-7863837204146938/7161244958", state.adState.adUnitId)
+    assertEquals(
+      "ca-app-pub-7863837204146938/7161244958",
+      adMgr.resolveAdUnitId(state.adState.copy(adUnitId = "obsidian-crown/legacy")),
+    )
     assertEquals(RewardedAdAvailability.OFFLINE_CACHED_HERALD, adMgr.checkAvailability(state.adState, baseNowMs))
 
     val maxHp = CombatCalculator.computeDerivedStats(state, LoadoutType.MELEE, baseNowMs).maxHp

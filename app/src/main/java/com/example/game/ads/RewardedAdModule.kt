@@ -1,5 +1,6 @@
 package com.example.game.ads
 
+import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -7,8 +8,13 @@ import com.example.game.data.BalanceConfig
 import com.example.game.model.AdBoostState
 import com.example.game.model.GameState
 import com.example.game.model.OfflineReport
-import com.example.game.model.SkillId
-import kotlin.math.roundToLong
+import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 
 enum class AdRewardType(
   val title: String,
@@ -43,15 +49,17 @@ enum class AdRewardType(
 }
 
 enum class RewardedAdAvailability(val label: String) {
-  ONLINE_PRELOADED("Ad Unit Ready"),
+  ONLINE_PRELOADED("AdMob Rewarded Interstitial Ready"),
   OFFLINE_CACHED_HERALD("Offline Herald Ready"),
   PATRON_PASS_INSTANT("Patron Pass (Instant)"),
   DAILY_LIMIT_REACHED("Daily Limit Reached"),
 }
 
 data class AdUnitConfig(
-  val unitId: String = "obsidian-crown/rewarded-boon-unit-1",
+  val appId: String = "ca-app-pub-7863837204146938~1565024104",
+  val unitId: String = "ca-app-pub-7863837204146938/7161244958",
   val dailyCap: Int = 12,
+  val introNoticeDurationMs: Long = 2500L,
   val watchDurationMs: Long = 5000L,
   val gatheringBoostDurationMs: Long = 30L * 60L * 1000L,
   val luckTonicDurationMs: Long = 20L * 60L * 1000L,
@@ -66,6 +74,7 @@ data class RewardedAdSession(
   val unitId: String,
   val durationMs: Long,
   val startedAtMs: Long,
+  val isAdMobIntro: Boolean = false,
 )
 
 interface RewardedAdGateway {
@@ -85,6 +94,114 @@ class OfflineFirstRewardedAdManager(
   val config: AdUnitConfig = AdUnitConfig(),
 ) : RewardedAdGateway {
 
+  private var rewardedInterstitialAd: RewardedInterstitialAd? = null
+  private var isSdkInitialized = false
+  private var isLoadingAd = false
+
+  fun resolveAdUnitId(adState: AdBoostState): String {
+    val raw = adState.adUnitId
+    return if (raw.isBlank() || raw.startsWith("obsidian-crown/")) config.unitId else raw
+  }
+
+  fun initializeSdk(activityOrAppContext: Context? = context) {
+    val ctx = activityOrAppContext?.applicationContext ?: return
+    if (isSdkInitialized) return
+    try {
+      MobileAds.initialize(ctx) {
+        preloadRewardedInterstitial(ctx)
+      }
+      isSdkInitialized = true
+    } catch (_: Throwable) {
+      // Safe fallback in headless unit / Robolectric environments
+    }
+  }
+
+  fun preloadRewardedInterstitial(activityOrAppContext: Context? = context, adUnitId: String = config.unitId) {
+    val ctx = activityOrAppContext?.applicationContext ?: return
+    if (rewardedInterstitialAd != null || isLoadingAd || !isNetworkAvailable()) return
+    isLoadingAd = true
+    try {
+      val request = AdRequest.Builder().build()
+      RewardedInterstitialAd.load(
+        ctx,
+        adUnitId,
+        request,
+        object : RewardedInterstitialAdLoadCallback() {
+          override fun onAdLoaded(ad: RewardedInterstitialAd) {
+            rewardedInterstitialAd = ad
+            isLoadingAd = false
+          }
+
+          override fun onAdFailedToLoad(loadAdError: LoadAdError) {
+            rewardedInterstitialAd = null
+            isLoadingAd = false
+          }
+        },
+      )
+    } catch (_: Throwable) {
+      rewardedInterstitialAd = null
+      isLoadingAd = false
+    }
+  }
+
+  fun hasLoadedRewardedInterstitial(): Boolean = rewardedInterstitialAd != null
+
+  /**
+   * Displays the loaded AdMob Rewarded Interstitial ad on [activity].
+   * Uses an idempotent reward flag to protect against callback ordering variance.
+   * Automatically preloads the next ad on dismissal or failure.
+   */
+  fun showLoadedRewardedInterstitial(
+    activity: Activity,
+    adUnitId: String = config.unitId,
+    onUserEarnedReward: () -> Unit,
+    onDismissedWithoutReward: () -> Unit,
+    onFallbackOfflineHerald: () -> Unit,
+  ) {
+    val ad = rewardedInterstitialAd
+    if (ad == null) {
+      preloadRewardedInterstitial(activity, adUnitId)
+      if (!isNetworkAvailable()) onFallbackOfflineHerald() else onDismissedWithoutReward()
+      return
+    }
+
+    var rewardGranted = false
+    ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+      override fun onAdShowedFullScreenContent() {
+        rewardedInterstitialAd = null
+      }
+
+      override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+        rewardedInterstitialAd = null
+        preloadRewardedInterstitial(activity, adUnitId)
+        if (!rewardGranted) {
+          if (!isNetworkAvailable()) onFallbackOfflineHerald() else onDismissedWithoutReward()
+        }
+      }
+
+      override fun onAdDismissedFullScreenContent() {
+        rewardedInterstitialAd = null
+        preloadRewardedInterstitial(activity, adUnitId)
+        if (!rewardGranted) {
+          onDismissedWithoutReward()
+        }
+      }
+    }
+
+    try {
+      ad.show(activity) { _ ->
+        if (!rewardGranted) {
+          rewardGranted = true
+          onUserEarnedReward()
+        }
+      }
+    } catch (_: Throwable) {
+      rewardedInterstitialAd = null
+      preloadRewardedInterstitial(activity, adUnitId)
+      if (!isNetworkAvailable()) onFallbackOfflineHerald() else onDismissedWithoutReward()
+    }
+  }
+
   override fun isNetworkAvailable(): Boolean {
     val ctx = context ?: return false
     return try {
@@ -102,7 +219,7 @@ class OfflineFirstRewardedAdManager(
     val dayIndex = nowMs / (24L * 60L * 60L * 1000L)
     val watchedToday = if (adState.lastAdDayIndex == dayIndex) adState.dailyAdsWatched else 0
     if (watchedToday >= config.dailyCap) return RewardedAdAvailability.DAILY_LIMIT_REACHED
-    return if (isNetworkAvailable()) {
+    return if (rewardedInterstitialAd != null || isNetworkAvailable()) {
       RewardedAdAvailability.ONLINE_PRELOADED
     } else {
       RewardedAdAvailability.OFFLINE_CACHED_HERALD
@@ -131,6 +248,7 @@ class OfflineFirstRewardedAdManager(
     val prevWatched = if (state.adState.lastAdDayIndex == dayIndex) state.adState.dailyAdsWatched else 0
     val newDailyCount = if (state.adState.patronPassUnlocked) prevWatched else prevWatched + 1
     var nextAdState = state.adState.copy(
+      adUnitId = resolveAdUnitId(state.adState),
       dailyAdsWatched = newDailyCount,
       lastAdDayIndex = dayIndex,
       totalAdsWatched = state.adState.totalAdsWatched + 1L,

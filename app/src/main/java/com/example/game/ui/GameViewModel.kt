@@ -1,6 +1,8 @@
 package com.example.game.ui
 
+import android.app.Activity
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.game.ads.AdRewardType
@@ -28,6 +30,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val _bannerMessage = MutableStateFlow<String?>(null)
   val bannerMessage: StateFlow<String?> = _bannerMessage.asStateFlow()
 
+  private val _pendingAdIntro = MutableStateFlow<AdRewardType?>(null)
+  val pendingAdIntro: StateFlow<AdRewardType?> = _pendingAdIntro.asStateFlow()
+
   private val _activeAdSession = MutableStateFlow<RewardedAdSession?>(null)
   val activeAdSession: StateFlow<RewardedAdSession?> = _activeAdSession.asStateFlow()
 
@@ -53,7 +58,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       val now = System.currentTimeMillis()
       val restored = repository.loadOrCreate(now)
-      val afterOffline = OfflineSimulator.simulateOffline(restored, now)
+      val resolvedUnitId = adManager.resolveAdUnitId(restored.adState)
+      val normalized = if (restored.adState.adUnitId != resolvedUnitId) {
+        restored.copy(adState = restored.adState.copy(adUnitId = resolvedUnitId))
+      } else {
+        restored
+      }
+      val afterOffline = OfflineSimulator.simulateOffline(normalized, now)
       _state.value = afterOffline
       lastTickMs = now
       loaded = true
@@ -62,6 +73,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       startTicker()
     }
+  }
+
+  fun initializeAds(context: Context) {
+    adManager.initializeSdk(context)
+    adManager.preloadRewardedInterstitial(context, adManager.resolveAdUnitId(_state.value.adState))
   }
 
   private fun startTicker() {
@@ -110,6 +126,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       _state.value = updated
       viewModelScope.launch { repository.save(updated) }
     }
+    if (adManager.isNetworkAvailable() && !adManager.hasLoadedRewardedInterstitial()) {
+      adManager.preloadRewardedInterstitial(getApplication(), adManager.resolveAdUnitId(_state.value.adState))
+    }
   }
 
   fun dismissBanner() {
@@ -136,7 +155,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   // --- REWARDED AD MODULE (OPT-IN) ---
 
-  fun requestOptInRewardedAd(rewardType: AdRewardType) {
+  fun requestOptInRewardedAd(rewardType: AdRewardType, activity: Activity? = null) {
     val now = System.currentTimeMillis()
     val cur = _state.value
     val availability = adManager.checkAvailability(cur.adState, now)
@@ -148,10 +167,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       grantRewardNow(rewardType, now)
       return
     }
+    val unitId = adManager.resolveAdUnitId(cur.adState)
+    adManager.preloadRewardedInterstitial(activity ?: getApplication(), unitId)
+    _pendingAdIntro.value = rewardType
+  }
+
+  fun dismissPendingAdIntro() {
+    _pendingAdIntro.value = null
+  }
+
+  fun confirmPendingRewardedAd(activity: Activity?) {
+    val rewardType = _pendingAdIntro.value ?: return
+    _pendingAdIntro.value = null
+    val cur = _state.value
+    val unitId = adManager.resolveAdUnitId(cur.adState)
+    if (activity != null && adManager.hasLoadedRewardedInterstitial()) {
+      adManager.showLoadedRewardedInterstitial(
+        activity = activity,
+        adUnitId = unitId,
+        onUserEarnedReward = { grantRewardNow(rewardType, System.currentTimeMillis()) },
+        onDismissedWithoutReward = { notifyUser("Ad skipped — no reward granted.") },
+        onFallbackOfflineHerald = { startOfflineHeraldSession(rewardType) },
+      )
+    } else {
+      startOfflineHeraldSession(rewardType)
+    }
+  }
+
+  private fun startOfflineHeraldSession(rewardType: AdRewardType) {
+    val now = System.currentTimeMillis()
+    val cur = _state.value
+    val unitId = adManager.resolveAdUnitId(cur.adState)
     val session = RewardedAdSession(
       rewardType = rewardType,
-      availability = availability,
-      unitId = cur.adState.adUnitId,
+      availability = RewardedAdAvailability.OFFLINE_CACHED_HERALD,
+      unitId = unitId,
       durationMs = adManager.config.watchDurationMs,
       startedAtMs = now,
     )

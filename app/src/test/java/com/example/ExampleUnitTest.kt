@@ -342,4 +342,60 @@ class ExampleUnitTest {
     assertEquals(listOf(activePotion), tick2.activePotions)
     assertEquals(listOf(activeBlessing), tick2.activeBlessings)
   }
+
+  @Test
+  fun calculateBestGear_and_autoEquipBestGear_pickHighestScoreByStatsAndRarity() {
+    var state = GameEngine.createNewGame(baseNowMs)
+    state = state.copy(
+      skills = state.skills +
+        (SkillId.ATTACK to SkillProgress(level = 40, highestLevel = 40, xp = BalanceConfig.xpForLevel(40))) +
+        (SkillId.DEFENSE to SkillProgress(level = 40, highestLevel = 40, xp = BalanceConfig.xpForLevel(40))) +
+        (SkillId.RANGED to SkillProgress(level = 40, highestLevel = 40, xp = BalanceConfig.xpForLevel(40))) +
+        (SkillId.MINING to SkillProgress(level = 40, highestLevel = 40, xp = BalanceConfig.xpForLevel(40))),
+    )
+
+    // Common Copper Sword vs Legendary Copper Sword vs Common Steel Sword vs Reserved Mythic Steel Sword
+    val (s1, commonCopperSword) = GameEngine.addEquipmentInstance(state, "copper_sword", Rarity.COMMON, Random(1))
+    val (s2, legendaryCopperSword) = GameEngine.addEquipmentInstance(s1, "copper_sword", Rarity.LEGENDARY, Random(2))
+    val (s3, commonSteelSword) = GameEngine.addEquipmentInstance(s2, "steel_sword", Rarity.COMMON, Random(3))
+    val (s4, reservedMythicSword) = GameEngine.addEquipmentInstance(s3, "steel_sword", Rarity.MYTHIC, Random(4))
+    val (s5, platinumSwordLockedByLevel) = GameEngine.addEquipmentInstance(s4, "platinum_alloy_sword", Rarity.UNIQUE, Random(5))
+    val (s6, steelShield) = GameEngine.addEquipmentInstance(s5, "steel_shield", Rarity.RARE, Random(6))
+    val (s7, ironPickaxe) = GameEngine.addEquipmentInstance(s6, "iron_pickaxe", Rarity.EPIC, Random(7))
+    val (s8, steelPickaxe) = GameEngine.addEquipmentInstance(s7, "steel_pickaxe", Rarity.COMMON, Random(8))
+    val (s9, pineShortbow) = GameEngine.addEquipmentInstance(s8, "pine_shortbow", Rarity.RARE, Random(9))
+    state = GameEngine.addStackItem(s9, "copper_arrow", 50L)
+    state = GameEngine.addStackItem(state, "steel_arrow", 50L)
+    state = state.copy(
+      inventory = state.inventory.copy(reservedEquipmentIds = setOf(reservedMythicSword.instanceId))
+    )
+
+    val bestMelee = GameActions.calculateBestGear(state, LoadoutType.MELEE)
+    // Legendary Copper Sword + Rare Steel Shield should beat Common Steel Sword, ignore Forge-reserved Mythic & Lv120 Unique Platinum
+    assertEquals(legendaryCopperSword.instanceId, bestMelee[EquipmentSlot.MAIN_HAND])
+    assertEquals(steelShield.instanceId, bestMelee[EquipmentSlot.OFF_HAND])
+    assertNotEquals(platinumSwordLockedByLevel.instanceId, bestMelee[EquipmentSlot.MAIN_HAND])
+    assertNotEquals(reservedMythicSword.instanceId, bestMelee[EquipmentSlot.MAIN_HAND])
+    assertNotEquals(commonSteelSword.instanceId, bestMelee[EquipmentSlot.MAIN_HAND])
+    assertNotEquals(commonCopperSword.instanceId, bestMelee[EquipmentSlot.MAIN_HAND])
+
+    // Auto-equip all loadouts
+    val (equippedState, msg) = GameActions.autoEquipBestGear(state)
+    assertTrue(msg.contains("Auto-equipped"))
+    assertEquals(legendaryCopperSword.instanceId, equippedState.loadouts[LoadoutType.MELEE]?.get(EquipmentSlot.MAIN_HAND))
+    assertEquals(steelShield.instanceId, equippedState.loadouts[LoadoutType.MELEE]?.get(EquipmentSlot.OFF_HAND))
+    assertEquals(pineShortbow.instanceId, equippedState.loadouts[LoadoutType.RANGED]?.get(EquipmentSlot.MAIN_HAND))
+    assertEquals("steel_arrow", equippedState.loadouts[LoadoutType.RANGED]?.get(EquipmentSlot.AMMUNITION))
+    // Epic Iron Pickaxe vs Common Steel Pickaxe: verify calculateBestGear picks whichever scored higher
+    val expectedSkillingTool = if (
+      GameActions.calculateGearScore(com.example.game.data.ItemCatalog.get("iron_pickaxe")!!, Rarity.EPIC, 0, LoadoutType.SKILLING) >=
+      GameActions.calculateGearScore(com.example.game.data.ItemCatalog.get("steel_pickaxe")!!, Rarity.COMMON, 0, LoadoutType.SKILLING)
+    ) ironPickaxe.instanceId else steelPickaxe.instanceId
+    assertEquals(expectedSkillingTool, equippedState.loadouts[LoadoutType.SKILLING]?.get(EquipmentSlot.MAIN_HAND))
+
+    // Running again when already optimal reports no changes
+    val (secondPass, secondMsg) = GameActions.autoEquipBestGear(equippedState)
+    assertEquals(equippedState, secondPass)
+    assertEquals("Best eligible gear is already equipped.", secondMsg)
+  }
 }

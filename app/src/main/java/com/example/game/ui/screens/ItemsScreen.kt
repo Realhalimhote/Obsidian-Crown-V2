@@ -196,36 +196,69 @@ private fun InventoryTabView(state: GameState, viewModel: GameViewModel) {
     )
     Spacer(Modifier.height(6.dp))
 
-    // Use / Quick Action multiplier bar + Bulk Sell (Screenshot 1 & 9)
+    // Gear Actions: Auto-Equip Best + Bulk Sell
     Row(
       modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Use:", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-        listOf(1, 10, 100).forEach { q ->
-          val sel = batchQty == q
-          Surface(
-            color = if (sel) AccentSuccess.copy(alpha = 0.14f) else BgSurface,
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(1.dp, if (sel) AccentSuccess else BorderSubtle),
-            modifier = Modifier.clickable { batchQty = q },
-          ) {
-            Text(
-              text = "${q}x",
-              style = MaterialTheme.typography.labelMedium,
-              color = if (sel) AccentSuccess else TextSecondary,
-              modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            )
-          }
-        }
-      }
-      TextButton(
-        onClick = { viewModel.bulkSellEquipment(Rarity.UNCOMMON.tier) },
-        modifier = Modifier.testTag("bulk_sell_btn"),
+      OutlinedButton(
+        onClick = { viewModel.autoEquipBestGear() },
+        enabled = state.inventory.equipment.isNotEmpty(),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, if (state.inventory.equipment.isNotEmpty()) AccentSuccess else BorderSubtle),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentSuccess),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier
+          .weight(1f)
+          .minimumInteractiveComponentSize()
+          .testTag("auto_equip_btn"),
       ) {
-        Text("Sell <= Uncommon", color = AccentGold, fontSize = 12.sp)
+        Icon(
+          Icons.Outlined.AutoAwesome,
+          contentDescription = "Auto-Equip Best Gear",
+          modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Auto-Equip", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+      }
+
+      OutlinedButton(
+        onClick = { viewModel.bulkSellEquipment(Rarity.UNCOMMON.tier) },
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, AccentGold.copy(alpha = 0.7f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGold),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier
+          .minimumInteractiveComponentSize()
+          .testTag("bulk_sell_btn"),
+      ) {
+        Text("Sell <= Uncommon", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+      }
+    }
+
+    // Use / Quick Action multiplier bar
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text("Use:", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+      listOf(1, 10, 100).forEach { q ->
+        val sel = batchQty == q
+        Surface(
+          color = if (sel) AccentSuccess.copy(alpha = 0.14f) else BgSurface,
+          shape = RoundedCornerShape(6.dp),
+          border = BorderStroke(1.dp, if (sel) AccentSuccess else BorderSubtle),
+          modifier = Modifier.clickable { batchQty = q },
+        ) {
+          Text(
+            text = "${q}x",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (sel) AccentSuccess else TextSecondary,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+          )
+        }
       }
     }
 
@@ -617,24 +650,41 @@ private fun EquipmentLoadoutView(state: GameState, nowMs: Long, viewModel: GameV
       }
     }
 
-    // 3. 3 Loadout Selector Pills (Melee, Ranged, Skilling — NO Magic)
+    // 3. 3 Loadout Selector Pills + Auto-Equip for active loadout
     item {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LoadoutType.entries.forEach { lt ->
-          val selected = loadout == lt
-          Surface(
-            color = if (selected) AccentPurple.copy(alpha = 0.16f) else BgSurface,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, if (selected) AccentPurple else BorderSubtle),
-            modifier = Modifier
-              .weight(1f)
-              .clickable { loadout = lt }
-              .testTag("loadout_${lt.name.lowercase()}"),
-          ) {
-            Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-              Text(lt.displayName, style = MaterialTheme.typography.labelLarge, color = if (selected) AccentPurple else TextSecondary)
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          LoadoutType.entries.forEach { lt ->
+            val selected = loadout == lt
+            Surface(
+              color = if (selected) AccentPurple.copy(alpha = 0.16f) else BgSurface,
+              shape = RoundedCornerShape(8.dp),
+              border = BorderStroke(1.dp, if (selected) AccentPurple else BorderSubtle),
+              modifier = Modifier
+                .weight(1f)
+                .clickable { loadout = lt }
+                .testTag("loadout_${lt.name.lowercase()}"),
+            ) {
+              Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                Text(lt.displayName, style = MaterialTheme.typography.labelLarge, color = if (selected) AccentPurple else TextSecondary)
+              }
             }
           }
+        }
+        OutlinedButton(
+          onClick = { viewModel.autoEquipBestGear(loadout) },
+          enabled = state.inventory.equipment.isNotEmpty(),
+          shape = RoundedCornerShape(8.dp),
+          border = BorderStroke(1.dp, if (state.inventory.equipment.isNotEmpty()) AccentSuccess else BorderSubtle),
+          colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentSuccess),
+          modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag("auto_equip_loadout_btn"),
+        ) {
+          Icon(Icons.Outlined.AutoAwesome, contentDescription = "Auto-Equip ${loadout.displayName} Best Gear", modifier = Modifier.size(16.dp))
+          Spacer(Modifier.width(6.dp))
+          Text("Auto-Equip Best ${loadout.displayName}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
       }
     }

@@ -65,6 +65,235 @@ object GameActions {
     return state.copy(loadouts = state.loadouts + (loadout to map))
   }
 
+  private data class ScoredGearCandidate(
+    val idOrInstance: String,
+    val def: ItemDefinition,
+    val score: Double,
+    val rarityTier: Int,
+    val enhancementLevel: Int,
+    val isCurrentlyEquipped: Boolean,
+  )
+
+  /**
+   * Computes a deterministic power score for an equipment item from its base stats,
+   * rarity multipliers, and enhancement level for the target [loadout].
+   */
+  fun calculateGearScore(
+    def: ItemDefinition,
+    rarity: Rarity = Rarity.COMMON,
+    enhancementLevel: Int = 0,
+    loadout: LoadoutType = LoadoutType.MELEE,
+  ): Double {
+    val s = def.baseStats
+    val totalMult = rarity.statMultiplier * BalanceConfig.enhancementMultiplier(enhancementLevel)
+    val pctScale = rarity.percentBonusScale
+
+    val avgDamage = ((s.minDamage + s.maxDamage) / 2.0) * totalMult
+    val speedFactor = if (s.attackIntervalMs > 0L) 2400.0 / s.attackIntervalMs.toDouble() else 1.0
+    val combatScore =
+      avgDamage * speedFactor * 3.0 +
+        (s.accuracy * totalMult) * 0.5 +
+        (s.defense * totalMult) * 1.0 +
+        (s.maxHpBonus * totalMult) * 0.4 +
+        (s.critChancePct * pctScale) * 2.5 +
+        (s.critDamagePct * pctScale) * 0.6 +
+        (s.evasionPct * pctScale) * 2.0 +
+        (s.damageReductionPct * pctScale) * 3.0 +
+        (s.armorPenetrationPct * pctScale) * 1.8 +
+        (s.lifestealPct * pctScale) * 3.0
+
+    val skillingScore =
+      (s.gatheringSpeedPct * 2.5 +
+        s.gatheringYieldPct * 2.5 +
+        s.gatheringSuccessPct * 2.0 +
+        s.productionSpeedPct * 2.0 +
+        s.rareFindPct * 2.5) * pctScale
+
+    val primaryScore = if (loadout == LoadoutType.SKILLING) {
+      skillingScore + combatScore * 0.05
+    } else {
+      combatScore + skillingScore * 0.1
+    }
+    return primaryScore + rarity.tier * 0.01
+  }
+
+  private fun isBetterCandidate(candidate: ScoredGearCandidate, current: ScoredGearCandidate?): Boolean {
+    if (current == null) return true
+    if (candidate.score != current.score) return candidate.score > current.score
+    if (candidate.rarityTier != current.rarityTier) return candidate.rarityTier > current.rarityTier
+    if (candidate.enhancementLevel != current.enhancementLevel) return candidate.enhancementLevel > current.enhancementLevel
+    if (candidate.isCurrentlyEquipped != current.isCurrentlyEquipped) return candidate.isCurrentlyEquipped
+    return candidate.idOrInstance < current.idOrInstance
+  }
+
+  /**
+   * Calculates the highest-scoring eligible gear per slot for [loadout] based on
+   * base stats, rarity, enhancement level, skill requirements, and 2H/Off-Hand trade-offs.
+   */
+  fun calculateBestGear(state: GameState, loadout: LoadoutType): Map<EquipmentSlot, String> {
+    val currentLoadout = state.loadouts[loadout].orEmpty()
+    val bestBySlot = mutableMapOf<EquipmentSlot, ScoredGearCandidate>()
+    var bestOneHand: ScoredGearCandidate? = null
+    var bestTwoHand: ScoredGearCandidate? = null
+
+    fun meetsSkillRequirement(def: ItemDefinition): Boolean {
+      val reqSkill = def.requiredSkill ?: return true
+      val highest = state.skills[reqSkill]?.highestLevel ?: 1
+      return highest >= def.requiredLevel
+    }
+
+    for ((instanceId, inst) in state.inventory.equipment) {
+      if (instanceId in state.inventory.reservedEquipmentIds) continue
+      val def = ItemCatalog.get(inst.itemId) ?: continue
+      val slot = def.slot ?: continue
+      if (loadout !in def.loadoutTags && def.loadoutTags.isNotEmpty()) continue
+      if (!meetsSkillRequirement(def)) continue
+
+      val candidate = ScoredGearCandidate(
+        idOrInstance = instanceId,
+        def = def,
+        score = calculateGearScore(def, inst.rarity, inst.enhancementLevel, loadout),
+        rarityTier = inst.rarity.tier,
+        enhancementLevel = inst.enhancementLevel,
+        isCurrentlyEquipped = currentLoadout[slot] == instanceId,
+      )
+
+      if (slot == EquipmentSlot.MAIN_HAND) {
+        if (def.weaponClass?.isTwoHanded == true) {
+          if (isBetterCandidate(candidate, bestTwoHand)) bestTwoHand = candidate
+        } else {
+          if (isBetterCandidate(candidate, bestOneHand)) bestOneHand = candidate
+        }
+      } else if (slot != EquipmentSlot.AMMUNITION) {
+        if (isBetterCandidate(candidate, bestBySlot[slot])) {
+          bestBySlot[slot] = candidate
+        }
+      }
+    }
+
+    // Consider stackable thrown weapons for Ranged Main Hand
+    if (loadout == LoadoutType.RANGED) {
+      for ((itemId, qty) in state.inventory.stacks) {
+        if (qty <= 0L) continue
+        val avail = qty - (state.inventory.reservedStacks[itemId] ?: 0L)
+        if (avail <= 0L) continue
+        val def = ItemCatalog.get(itemId) ?: continue
+        if (def.slot != EquipmentSlot.MAIN_HAND || !def.stackable) continue
+        if (LoadoutType.RANGED !in def.loadoutTags && def.loadoutTags.isNotEmpty()) continue
+        if (!meetsSkillRequirement(def)) continue
+
+        val candidate = ScoredGearCandidate(
+          idOrInstance = itemId,
+          def = def,
+          score = calculateGearScore(def, Rarity.COMMON, 0, loadout),
+          rarityTier = Rarity.COMMON.tier,
+          enhancementLevel = 0,
+          isCurrentlyEquipped = currentLoadout[EquipmentSlot.MAIN_HAND] == itemId,
+        )
+        if (def.weaponClass?.isTwoHanded == true) {
+          if (isBetterCandidate(candidate, bestTwoHand)) bestTwoHand = candidate
+        } else {
+          if (isBetterCandidate(candidate, bestOneHand)) bestOneHand = candidate
+        }
+      }
+    }
+
+    val bestOffHand = bestBySlot.remove(EquipmentSlot.OFF_HAND)
+    val oneHandTotal = (bestOneHand?.score ?: 0.0) + (bestOffHand?.score ?: 0.0)
+    val twoHandTotal = bestTwoHand?.score ?: 0.0
+
+    val result = mutableMapOf<EquipmentSlot, String>()
+    for ((slot, cand) in bestBySlot) {
+      result[slot] = cand.idOrInstance
+    }
+
+    val chosenMainHand = if (bestTwoHand != null && twoHandTotal > oneHandTotal) {
+      result[EquipmentSlot.MAIN_HAND] = bestTwoHand.idOrInstance
+      bestTwoHand
+    } else {
+      if (bestOneHand != null) {
+        result[EquipmentSlot.MAIN_HAND] = bestOneHand.idOrInstance
+      }
+      if (bestOffHand != null) {
+        result[EquipmentSlot.OFF_HAND] = bestOffHand.idOrInstance
+      }
+      bestOneHand
+    }
+
+    // Equip best compatible stackable ammunition for Ranged loadout
+    if (loadout == LoadoutType.RANGED) {
+      val requiredAmmo = chosenMainHand?.def?.weaponClass?.consumesAmmoType
+      if (chosenMainHand == null || requiredAmmo == AmmoType.ARROW || requiredAmmo == AmmoType.BOLT) {
+        var bestAmmo: ScoredGearCandidate? = null
+        for ((itemId, qty) in state.inventory.stacks) {
+          if (qty <= 0L) continue
+          val avail = qty - (state.inventory.reservedStacks[itemId] ?: 0L)
+          if (avail <= 0L) continue
+          val def = ItemCatalog.get(itemId) ?: continue
+          if (def.slot != EquipmentSlot.AMMUNITION) continue
+          if (requiredAmmo != null && def.ammoType != requiredAmmo) continue
+          if (!meetsSkillRequirement(def)) continue
+
+          val candidate = ScoredGearCandidate(
+            idOrInstance = itemId,
+            def = def,
+            score = calculateGearScore(def, Rarity.COMMON, 0, LoadoutType.RANGED),
+            rarityTier = Rarity.COMMON.tier,
+            enhancementLevel = 0,
+            isCurrentlyEquipped = currentLoadout[EquipmentSlot.AMMUNITION] == itemId,
+          )
+          if (isBetterCandidate(candidate, bestAmmo)) {
+            bestAmmo = candidate
+          }
+        }
+        if (bestAmmo != null) {
+          result[EquipmentSlot.AMMUNITION] = bestAmmo.idOrInstance
+        }
+      }
+    }
+
+    return result
+  }
+
+  /**
+   * Automatically equips the best available gear for [loadout], or across all loadouts if null.
+   */
+  fun autoEquipBestGear(state: GameState, loadout: LoadoutType? = null): Pair<GameState, String> {
+    val targetLoadouts = loadout?.let { listOf(it) } ?: LoadoutType.entries
+    val nextLoadouts = state.loadouts.toMutableMap()
+    var changedSlots = 0
+
+    for (lt in targetLoadouts) {
+      val prevMap = state.loadouts[lt].orEmpty()
+      val bestMap = calculateBestGear(state, lt)
+      if (bestMap.isEmpty()) continue
+
+      val merged = prevMap.toMutableMap()
+      // Clear Off Hand if Auto-Equip chose a two-handed weapon
+      val mainHandId = bestMap[EquipmentSlot.MAIN_HAND]
+      val mainHandDef = mainHandId?.let { state.inventory.equipment[it]?.itemId ?: it }?.let { ItemCatalog.get(it) }
+      if (mainHandDef?.weaponClass?.isTwoHanded == true) {
+        if (merged.remove(EquipmentSlot.OFF_HAND) != null) {
+          changedSlots++
+        }
+      }
+      for ((slot, id) in bestMap) {
+        if (merged[slot] != id) {
+          merged[slot] = id
+          changedSlots++
+        }
+      }
+      nextLoadouts[lt] = merged
+    }
+
+    if (changedSlots == 0) {
+      return state to "Best eligible gear is already equipped."
+    }
+    val scopeLabel = loadout?.displayName ?: "all loadouts"
+    return state.copy(loadouts = nextLoadouts) to
+      "Auto-equipped $changedSlots best gear slot${if (changedSlots == 1) "" else "s"} across $scopeLabel!"
+  }
+
   fun toggleLockEquipment(state: GameState, instanceId: String): GameState {
     val inst = state.inventory.equipment[instanceId] ?: return state
     val next = inst.copy(locked = !inst.locked)

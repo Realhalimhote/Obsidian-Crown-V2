@@ -362,6 +362,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun equipInstance(instanceId: String, loadout: LoadoutType) = mutateAndSave { s, _ -> GameActions.equipInstance(s, instanceId, loadout) }
   fun equipStackToRanged(itemId: String) = mutateAndSave { s, _ -> GameActions.equipStackToRanged(s, itemId) }
+  fun autoEquipBestGear(loadout: LoadoutType? = null) = mutateAndSave { s, _ -> GameActions.autoEquipBestGear(s, loadout) }
   fun unequipSlot(loadout: LoadoutType, slot: EquipmentSlot) = mutateAndSave { s, _ -> GameActions.unequipSlot(s, loadout, slot) to null }
   fun toggleLockEquipment(instanceId: String) = mutateAndSave { s, _ -> GameActions.toggleLockEquipment(s, instanceId) to null }
   fun sellEquipment(instanceId: String) = mutateAndSave { s, _ -> GameActions.sellEquipment(s, instanceId) }

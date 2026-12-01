@@ -1,0 +1,6 @@
+{
+  "name": "Obsidian Crown",
+  "description": "Offline medieval idle RPG with 15 trainable skills, shared-vein Mining & Fishing, concurrent passive Cooking, Melee & Ranged combat, 21-tier rarity, Forge, Hunting, Pets, Collections, offline simulation, rewarded ad boons, and Prestige.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,2625 @@
+COMPLETE MEDIEVAL IDLE RPG — MASTER GAME DEVELOPMENT PROMPT
+
+1. YOUR ROLE
+
+Act as a senior game developer, incremental RPG designer, software architect, gameplay systems engineer, economy designer, mobile UI/UX specialist, database architect and quality assurance engineer.
+
+Your task is to design and develop a complete, production-quality medieval incremental RPG featuring interconnected gameplay systems, extensive character progression, automated combat, resource gathering, equipment production, permanent upgrades, offline progression and Prestige.
+
+Develop a fully functional game, not a static demonstration, incomplete prototype or visually attractive interface with non-functional buttons.
+
+Every implemented system must interact correctly with the other gameplay systems.
+
+Make sensible technical and design decisions wherever implementation details are not explicitly specified.
+
+Prioritize:
+
+- Functional gameplay.
+- Long-term progression.
+- Resource interdependency.
+- Balanced game economy.
+- Efficient architecture.
+- Performance optimization.
+- Reliable data persistence.
+- Expandable content.
+- Professional mobile UI/UX.
+- Consistent visual identity.
+- Meaningful player decisions.
+- Sustainable incremental progression.
+
+---
+
+2. CORE GAME CONCEPT
+
+Create an original medieval idle RPG in which players gradually develop their character through gathering resources, training skills, crafting equipment, defeating monsters, discovering rare items, unlocking regions and completing increasingly difficult content.
+
+The game must be playable through both short active sessions and extended idle sessions.
+
+The primary gameplay loop is:
+
+1. Gather resources.
+2. Process resources.
+3. Produce equipment and consumables.
+4. Improve character capabilities.
+5. Fight monsters.
+6. Obtain experience, gold, equipment and materials.
+7. Develop permanent bonuses.
+8. Unlock stronger enemies and advanced resources.
+9. Complete skill progression.
+10. Prestige and continue progressing.
+
+Every system must serve a meaningful purpose within this gameplay loop.
+
+Do not create isolated skills that produce resources with no practical application.
+
+---
+
+3. ORIGINAL WORLD AND VISUAL IDENTITY
+
+Create an independent, original game identity.
+
+Do not copy the names, world structure, visual assets, characters, equipment progression, interface artwork or distinctive fantasy terminology of existing games.
+
+Use a grounded medieval adventure setting featuring:
+
+- Farms.
+- Villages.
+- Forests.
+- Grasslands.
+- Rivers.
+- Mines.
+- Caves.
+- Mountains.
+- Swamps.
+- Deserts.
+- Castles.
+- Ruins.
+- Snowfields.
+- Volcanoes.
+
+Traditional fantasy creatures such as goblins, trolls, skeletons, giants and dragons may exist.
+
+The game should feel like a medieval RPG rather than a cosmic fantasy, futuristic RPG or exaggerated magical adventure.
+
+Establish a consistent original art direction using recognizable pixel-art or appropriately stylized medieval game assets.
+
+Do not use unrelated visual styles throughout different parts of the game.
+
+---
+
+4. STRICT NAMING CONVENTION
+
+Use simple, clear and recognizable plain English throughout the entire game.
+
+Do not unnecessarily add adjectives, fantasy prefixes, invented words or elaborate descriptions to ordinary creatures, materials and locations.
+
+Correct monster names:
+
+- Hen
+- Sheep
+- Cow
+- Pig
+- Rat
+- Rabbit
+- Wolf
+- Bear
+- Spider
+- Snake
+- Goblin
+- Skeleton
+- Orc
+- Troll
+- Giant
+- Dragon
+
+Incorrect naming examples:
+
+- Pasture Hen
+- Woolly Sheep
+- Meadow Cow
+- Shadowfang Wolf
+- Ironfang Boar
+- Ancient Forest Spider
+- Flameborn Drake
+
+Only use additional descriptors when they represent genuinely different enemy variants.
+
+For example:
+
+- Wolf
+- Dire Wolf
+- Wolf King
+
+Equipment names should clearly describe the item.
+
+Examples:
+
+- Iron Sword
+- Steel Shield
+- Copper Axe
+- Leather Boots
+- Oak Bow
+- Rare Iron Sword
+- Legendary Steel Helmet
+
+Resource names should remain recognizable:
+
+- Coal
+- Copper
+- Iron
+- Gold
+- Oak Logs
+- Leather
+- Wool
+- Bones
+- Raw Beef
+- Raw Salmon
+
+Use simple location names such as Farm, Forest, Cave, Swamp, Mountain and Ruins.
+
+Apply this naming convention consistently to monsters, resources, equipment, skills, recipes, locations, quests, blessings, achievements, buildings and interface labels.
+
+---
+
+5. NON-NEGOTIABLE GAMEPLAY RULES
+
+The following requirements must be preserved throughout development:
+
+1. Combat consists exclusively of Melee and Ranged.
+2. There is no Magic combat skill.
+3. There are no spells, mana bars, magic weapons or mage equipment classes.
+4. Every productive gameplay activity requires time.
+5. Every timed activity must display meaningful progress.
+6. Resource production must never be instantaneous.
+7. Players must manually initiate activities.
+8. Activities may automatically repeat within their authorized rules.
+9. Mining uses one shared mining vein.
+10. Fishing uses one shared fishing spot.
+11. Mining and Fishing use level-based probabilistic resource acquisition.
+12. Previously unlocked resources remain available during normal skill progression.
+13. Cooking is an independently running, manually initiated, level-gated passive activity.
+14. Cooking requires raw food and wood.
+15. Different foods require different cooking durations.
+16. Monsters must drop actual items and materials.
+17. Offline progression follows the same gameplay rules as online progression.
+18. Prestige must provide permanent long-term progression.
+19. There are exactly five primary navigation destinations.
+20. There is no separate Tools navigation section.
+
+Do not silently replace or simplify these systems.
+
+---
+
+6. SKILL SYSTEM
+
+Implement fifteen trainable skills.
+
+Combat skills
+
+1. Attack
+2. Strength
+3. Defense
+4. Ranged
+
+Gathering skills
+
+5. Woodcutting
+6. Mining
+7. Fishing
+
+Production skills
+
+8. Cooking
+9. Smithing
+10. Crafting
+11. Alchemy
+12. Enchanting
+
+Utility skills
+
+13. Prayer
+14. Thieving
+15. Hunting
+
+Each skill has a maximum normal level of 130 per Prestige cycle.
+
+Every skill must support applicable features such as:
+
+- Individual experience progression.
+- Current level.
+- Experience required for the next level.
+- Experience progress bar.
+- Activity unlock requirements.
+- Skill-specific equipment.
+- Relevant pets.
+- Activity mastery.
+- Permanent bonuses.
+- Prestige.
+- Historical highest level.
+- Lifetime experience.
+- Skill statistics.
+- Achievements.
+
+Skills must have meaningful progression beyond merely increasing a numerical level.
+
+Increasing a skill level should improve efficiency, unlock content or increase character capabilities.
+
+Use a scalable experience curve with balanced early, middle and late-game progression.
+
+Avoid excessive early-game grinding while maintaining meaningful long-term progression.
+
+---
+
+7. ACTIVITY MANAGEMENT
+
+Separate gameplay into primary activities, passive activities and supporting interface operations.
+
+Primary activity
+
+The player initially has one primary activity slot.
+
+Primary activities include:
+
+- Combat.
+- Mining.
+- Woodcutting.
+- Fishing.
+- Smithing.
+- Crafting.
+- Alchemy.
+- Enchanting.
+- Prayer training.
+- Thieving.
+- Hunting encounters.
+- Equipment forging.
+
+Only one primary activity may run at a time.
+
+Starting a different primary activity must stop the previous one after appropriate confirmation where necessary.
+
+Attack, Strength, Defense and Ranged are trained through combat rather than using independent training slots.
+
+Passive activity
+
+Cooking uses an independent production slot.
+
+The player must unlock Cooking before accessing this slot.
+
+Cooking can run concurrently with any primary activity.
+
+For example, the player can mine while cooking, fight monsters while cooking or train another skill while cooking.
+
+Supporting operations
+
+Navigating screens, inspecting items, viewing statistics, configuring automation and managing inventory must not interrupt running activities.
+
+Activity timing
+
+Every productive activity must have:
+
+- Start time.
+- Base duration.
+- Effective duration.
+- Current progress.
+- Completion condition.
+- Resource requirements.
+- Output definition.
+- Experience reward.
+- Applicable modifiers.
+- Stop and cancellation behavior.
+
+Do not simulate productive actions merely by displaying an animated progress bar. The timer must be connected to actual gameplay state.
+
+---
+
+8. MINING SYSTEM
+
+Mining must not use individually selectable ore deposits.
+
+Implement a single Mining activity containing one shared mining vein.
+
+The player must not select Coal Mining, Copper Mining, Iron Mining or Gold Mining as separate activities.
+
+Instead, the player selects Start Mining.
+
+The Mining level automatically determines which resources exist within the mining pool and the probability of successfully extracting each resource.
+
+Mining progression
+
+Use the following initial resource progression:
+
+Mining level| Resource
+1| Coal
+5| Copper
+15| Tin
+25| Iron
+35| Silver
+45| Gold
+55| Zinc
+65| Nickel
+75| Cobalt
+90| Titanium
+105| Tungsten
+120| Platinum
+
+These values may be adjusted for economy balancing without changing the fundamental mechanic.
+
+Probabilistic extraction
+
+At Mining level 1, Coal is the only available resource.
+
+Successfully extracting Coal is not guaranteed.
+
+A completed mining round can result in either successful extraction or failure.
+
+As Mining level increases:
+
+- Coal extraction becomes more reliable.
+- Additional minerals become available.
+- Previously unlocked resources remain available.
+- Extraction probabilities improve.
+- Total expected resource output increases.
+- Rare discoveries become possible.
+
+At higher levels, a single round can produce several different minerals.
+
+For example:
+
+Mining level 1:
+
+- Round 1: No resources.
+- Round 2: Coal.
+- Round 3: No resources.
+
+Mining level 50:
+
+- Round 1: Coal, Copper and Iron.
+- Round 2: Coal and Silver.
+- Round 3: Coal, Tin, Copper and Gold.
+
+Independent extraction rolls
+
+Every eligible mineral receives an independent extraction probability.
+
+Unlocking a new mineral must not reduce the probability of extracting previously unlocked minerals.
+
+Use a configurable probability formula similar to:
+
+Extraction chance = Base chance + Level advantage bonus + Equipment bonus + Prestige bonus + Applicable modifiers.
+
+Apply minimum and maximum probability limits.
+
+A newly unlocked mineral should initially have a relatively low probability.
+
+Older minerals should become increasingly reliable as Mining level increases.
+
+No mineral may be obtained before its current Mining level requirement is satisfied, except through explicitly defined alternative sources such as monster drops.
+
+Failed attempts
+
+Failed rounds must still provide a small amount of Mining experience.
+
+Successful extractions provide additional experience based on resource difficulty.
+
+This prevents players from becoming stuck because of repeated failures.
+
+Mining equipment
+
+Pickaxes improve:
+
+- Extraction success.
+- Mining speed.
+- Resource yield.
+- Additional extraction chances.
+- Rare discovery probabilities.
+
+Equipment cannot independently unlock minerals above the player's current Mining level.
+
+Support material-based pickaxe progression and equipment rarity.
+
+Rare discoveries
+
+Mining may also produce:
+
+- Quartz
+- Ruby
+- Sapphire
+- Emerald
+- Diamond
+- Fossils
+- Treasure
+- Rare crafting materials
+
+Rare discoveries must have defined probabilities and appropriate level requirements.
+
+Mining interface
+
+Display:
+
+- Mining level and experience.
+- Equipped pickaxe.
+- One mining vein.
+- Current round progress.
+- Effective mining interval.
+- Start and Stop controls.
+- Available minerals.
+- Individual extraction probabilities.
+- Owned quantities.
+- Locked minerals and unlock requirements.
+- Recent discoveries.
+- Resources obtained.
+- Success statistics.
+- Experience per hour.
+- Resource output per hour.
+
+The resource list is informational only. Selecting a mineral must never change the mining target.
+
+---
+
+9. FISHING SYSTEM
+
+Apply the same fundamental resource acquisition architecture used by Mining.
+
+Fishing must use one shared fishing activity and one fishing spot.
+
+Players must not manually select individual fish or maintain separate fishing activities for different species.
+
+Fishing progression
+
+Fishing level| Species
+1| Shrimp
+5| Sardine
+10| Perch
+15| Trout
+20| Bass
+25| Salmon
+35| Cod
+45| Crab
+55| Tuna
+65| Lobster
+75| Eel
+90| Swordfish
+105| Shark
+120| Sturgeon
+
+Use a simplified fishing abstraction rather than requiring separate freshwater and saltwater locations.
+
+Each species receives an independent catch probability.
+
+At Fishing level 1, Shrimp is the only eligible species and catching Shrimp is not guaranteed.
+
+Increasing Fishing level must improve the probability of catching older species while unlocking additional species.
+
+A single fishing round may produce:
+
+- No catch.
+- One fish.
+- Several fish.
+- Multiple different species.
+- Additional rare resources.
+
+Previously unlocked species must remain available.
+
+Fishing equipment
+
+Support fishing rods, nets, hooks, bait and relevant equipment upgrades.
+
+Equipment may improve:
+
+- Catch probability.
+- Fishing speed.
+- Catch quantity.
+- Rare discovery probability.
+- Additional fish chances.
+
+Equipment must not bypass current Fishing level requirements.
+
+Bait, when required or enabled, must be consumed according to its defined rules.
+
+Failed catches
+
+Failed attempts award reduced experience.
+
+Successful catches award additional experience according to the species caught.
+
+Fishing interface
+
+Use the same structural layout as Mining.
+
+Display one fishing spot, one activity timer, current equipment, possible catches, individual probabilities, owned quantities, locked species, session rewards and efficiency statistics.
+
+All caught fish enter the inventory as raw food.
+
+Fishing never automatically produces cooked food.
+
+---
+
+10. WOODCUTTING SYSTEM
+
+Woodcutting uses selectable tree types.
+
+Unlike Mining and Fishing, the player may select which unlocked tree to chop.
+
+Suggested progression:
+
+Level| Tree| Resource
+1| Pine| Pine Logs
+10| Birch| Birch Logs
+20| Oak| Oak Logs
+35| Maple| Maple Logs
+50| Willow| Willow Logs
+65| Cedar| Cedar Logs
+80| Mahogany| Mahogany Logs
+100| Redwood| Redwood Logs
+120| Ebony| Ebony Logs
+
+Different trees have different chopping durations, experience rewards and resource values.
+
+Support:
+
+- Axe progression.
+- Additional log chances.
+- Rare discoveries.
+- Tree-specific mastery.
+- Woodcutting pets.
+- Equipment bonuses.
+- Prestige bonuses.
+- Offline progression.
+
+Wood must have continuous economic importance.
+
+Wood is required for Cooking fuel, bows, arrows, handles, crafting components and other applicable recipes.
+
+Higher-quality wood provides more fuel value.
+
+---
+
+11. COOKING SYSTEM
+
+Cooking is a level-gated, independently running, manually initiated passive production skill.
+
+It must not be available immediately when a new game begins.
+
+Initial unlock requirements
+
+Recommended initial requirements:
+
+- Woodcutting level 5.
+- Fishing level 5.
+
+Once unlocked, Cooking begins at level 1.
+
+Before unlocking Cooking, the player may gather and store raw food and wood.
+
+Core cooking behavior
+
+The player must manually:
+
+1. Select an eligible food recipe.
+2. Select the wood used as fuel.
+3. Choose the desired quantity.
+4. Start the cooking batch.
+
+The game must never automatically initiate a new cooking batch.
+
+Having raw food and wood in the inventory does not automatically trigger Cooking.
+
+Once initiated, Cooking proceeds independently of the primary activity.
+
+Cooking must never be instantaneous.
+
+Every individual food portion requires a defined processing duration.
+
+Food enters the inventory progressively as each portion finishes cooking.
+
+Example food progression
+
+Food| Cooking level| Base duration| Fuel units| Healing
+Shrimp| 1| 2s| 1| 5
+Chicken| 1| 3s| 1| 10
+Sardine| 3| 3s| 1| 15
+Beef| 5| 4s| 2| 20
+Perch| 8| 4s| 2| 25
+Trout| 10| 4s| 2| 30
+Pork| 15| 5s| 2| 40
+Bass| 18| 5s| 2| 45
+Salmon| 20| 6s| 3| 50
+Cod| 30| 7s| 3| 60
+Crab| 40| 8s| 4| 75
+Tuna| 50| 9s| 4| 90
+Lobster| 60| 11s| 5| 110
+Eel| 70| 13s| 5| 140
+Swordfish| 85| 16s| 6| 180
+Shark| 100| 20s| 8| 250
+Sturgeon| 115| 25s| 10| 350
+
+Include additional recipes for applicable animal meat.
+
+Balance values according to combat healing requirements and resource production rates.
+
+Wood fuel system
+
+Every cooking recipe requires wood.
+
+Different woods provide different fuel values.
+
+Example:
+
+- Pine Logs: 1 fuel unit.
+- Birch Logs: 2 fuel units.
+- Oak Logs: 3 fuel units.
+- Maple Logs: 4 fuel units.
+- Willow Logs: 5 fuel units.
+- Cedar Logs: 6 fuel units.
+- Mahogany Logs: 8 fuel units.
+- Redwood Logs: 10 fuel units.
+- Ebony Logs: 12 fuel units.
+
+Fuel requirements must be calculated correctly across the entire batch.
+
+Track fuel consumed and remaining fuel without rounding errors, duplicated resources or unintended fuel loss.
+
+Batch processing
+
+Support custom quantities and convenient quantity controls such as 1, 10, 100 and Max.
+
+Before starting, display:
+
+- Raw food required.
+- Wood required.
+- Food output.
+- Experience per portion.
+- Total expected experience.
+- Time per portion.
+- Total batch duration.
+
+Reserve the necessary materials when the batch starts.
+
+Consume materials progressively as individual portions complete.
+
+If materials cannot be reserved or are otherwise unavailable, do not start the batch.
+
+Cancellation
+
+When Cooking is cancelled:
+
+- Completed food remains in the inventory.
+- Earned experience is retained.
+- Unused raw food is released.
+- Unused fuel is released.
+- The unfinished portion loses its processing progress.
+
+Ensure cancellations cannot duplicate resources.
+
+Cooking progression
+
+Higher Cooking levels improve:
+
+- Cooking speed.
+- Fuel efficiency.
+- Additional portion chances.
+- Recipe availability.
+
+Cooking success is guaranteed when recipe requirements are satisfied.
+
+No bonus may reduce cooking time to zero or eliminate the mandatory fuel requirement.
+
+Offline cooking
+
+Cooking continues offline if the player initiated a batch before leaving.
+
+Stop when the authorized batch finishes.
+
+Do not automatically begin another batch.
+
+Cooking interface
+
+Display:
+
+- Cooking level.
+- Experience.
+- Unlock requirements when locked.
+- Available recipes.
+- Selected food.
+- Selected wood.
+- Ingredient quantities.
+- Current portion progress.
+- Overall batch progress.
+- Remaining duration.
+- Completed portions.
+- Cancel control.
+- Current primary activity.
+
+Make it clear that Cooking runs independently.
+
+---
+
+12. SMITHING SYSTEM
+
+Smithing is a time-based production skill containing Smelting and Forging.
+
+Smelting
+
+Convert ores into usable bars and alloys.
+
+Include materials such as:
+
+- Copper
+- Bronze
+- Iron
+- Steel
+- Silver
+- Gold
+- Brass
+- Nickel Steel
+- Cobalt Steel
+- Titanium
+- Tungsten Alloy
+- Platinum Alloy
+
+Use internally consistent game recipes that utilize the available Mining resources.
+
+For example:
+
+- Copper Ore and fuel produce Copper Bars.
+- Copper and Tin produce Bronze.
+- Iron Ore and fuel produce Iron Bars.
+- Iron and Coal produce Steel.
+- Copper and Zinc produce Brass.
+
+Coal serves as the principal smelting fuel unless another specific recipe defines a different requirement.
+
+Forging
+
+Use metal bars and other components to manufacture:
+
+- Swords.
+- Daggers.
+- Axes.
+- Spears.
+- Maces.
+- Greatswords.
+- Shields.
+- Helmets.
+- Chest armor.
+- Leg armor.
+- Gloves.
+- Boots.
+- Pickaxes.
+- Arrowheads.
+- Other metal components.
+
+Each recipe must have an individual duration, level requirement, material requirement, experience reward and output definition.
+
+Equipment rarity is determined when production completes.
+
+Smithing must support manually initiated batches, progress tracking, material consumption and offline production.
+
+---
+
+13. CRAFTING SYSTEM
+
+Crafting produces non-metal equipment and useful components.
+
+Include:
+
+- Bows.
+- Crossbows.
+- Arrows.
+- Bolts.
+- Leather armor.
+- Hide armor.
+- Cloth equipment.
+- Rings.
+- Amulets.
+- Capes.
+- Fishing equipment.
+- Bowstrings.
+- Leather.
+- Cloth.
+- Handles.
+- Other crafting components.
+
+Crafting must consume actual materials obtained from gathering, combat, Smithing and Thieving.
+
+Examples:
+
+- Animal hides are processed into leather.
+- Wool is processed into cloth.
+- Feathers, wood and arrowheads produce arrows.
+- Wood and bowstrings produce bows.
+- Metal bars and gemstones produce jewelry.
+
+Every production action must take time.
+
+Support level-gated recipes, batch production, item rarity, mastery bonuses, resource efficiency and offline progression.
+
+---
+
+14. ALCHEMY SYSTEM
+
+Alchemy produces consumable potions.
+
+Include:
+
+- Attack Potion.
+- Strength Potion.
+- Defense Potion.
+- Ranged Potion.
+- Healing Potion.
+- Luck Potion.
+- Experience Potion.
+- Mining Potion.
+- Fishing Potion.
+- Woodcutting Potion.
+- Smithing Potion.
+- Crafting Potion.
+- Cooking Potion.
+
+Each potion has defined ingredients, brewing duration, level requirement, experience reward, effect strength and effect duration.
+
+Potions may remain active for a specific amount of time, number of attacks or number of completed activity rounds.
+
+Ingredients may be acquired through gathering, monster drops, Thieving, Hunting, quests and other appropriate sources.
+
+Do not create ingredients without a valid acquisition source.
+
+All potion production must be time-based.
+
+---
+
+15. ENCHANTING SYSTEM
+
+Enchanting is exclusively an equipment enhancement skill.
+
+It must not introduce Magic combat.
+
+Players can enhance equipment using gems, crystals, rare monster materials and other components.
+
+Enhancements may improve:
+
+- Physical damage.
+- Accuracy.
+- Defense.
+- Critical chance.
+- Health.
+- Gathering speed.
+- Resource yield.
+- Production efficiency.
+- Relevant equipment statistics.
+
+Every enhancement requires materials, appropriate levels and processing time.
+
+Enhancements must have defined limits to prevent unlimited equipment power.
+
+Do not introduce spells, mana, mage equipment or magical combat damage.
+
+---
+
+16. PRAYER SYSTEM
+
+Prayer is trained through offerings.
+
+Offerings may include Bones, Large Bones, Dragon Bones, Boss Remains and other defined religious or ceremonial items.
+
+Processing offerings requires time.
+
+Higher Prayer levels unlock stronger passive blessings.
+
+Examples:
+
+- Damage Boost.
+- Defense Boost.
+- Accuracy Boost.
+- Experience Boost.
+- Gathering Boost.
+- Healing Boost.
+- Gold Boost.
+- Luck Boost.
+
+Blessings are passive modifiers rather than castable spells.
+
+Their activation requirements, duration, costs and stacking behavior must be clearly defined.
+
+---
+
+17. THIEVING SYSTEM
+
+Thieving is a probability-based timed activity.
+
+Players select an eligible target.
+
+Suggested targets:
+
+- Villager.
+- Farmer.
+- Merchant.
+- Guard.
+- Blacksmith.
+- Noble.
+- Royal Guard.
+- Collector.
+- Treasurer.
+
+Each target has a level requirement, independent loot table, attempt duration, base success probability, experience reward and failure behavior.
+
+Increasing Thieving level improves success against previously unlocked targets.
+
+Successful attempts award gold, resources, equipment or other items.
+
+Failed attempts may result in reduced experience, damage, a temporary stun or another balanced consequence.
+
+Thieving supports automatic repetition, equipment bonuses, pets, mastery, Prestige and offline progression.
+
+---
+
+18. COMBAT SYSTEM
+
+Combat consists exclusively of Melee and Ranged.
+
+Melee weapons
+
+Include:
+
+- Daggers.
+- Swords.
+- Axes.
+- Spears.
+- Maces.
+- Greatswords.
+- Battleaxes.
+
+Weapons must have distinct characteristics rather than being identical items with increasing numbers.
+
+Characteristics include attack duration, damage range, accuracy, defensive capability and armor penetration where applicable.
+
+One-handed weapons support shields.
+
+Two-handed weapons disable incompatible off-hand equipment.
+
+Ranged weapons
+
+Include:
+
+- Shortbows.
+- Longbows.
+- Crossbows.
+- Heavy Crossbows.
+- Throwing Knives.
+- Javelins.
+
+Bows consume arrows.
+
+Crossbows consume bolts.
+
+Thrown weapons consume their associated ammunition.
+
+Character statistics
+
+Implement:
+
+- Maximum Health.
+- Current Health.
+- Attack.
+- Strength.
+- Defense.
+- Ranged.
+- Accuracy.
+- Minimum Damage.
+- Maximum Damage.
+- Attack Speed.
+- Critical Chance.
+- Critical Damage.
+- Evasion.
+- Lifesteal.
+- Damage Reduction.
+- Armor Penetration.
+
+Calculate statistics from skill levels, equipment, rarity, enhancements, pets, blessings, potions, mastery, collections and Prestige.
+
+Use consistent and understandable combat formulas.
+
+Combat skill training
+
+Attack, Strength and Defense are trained through melee combat according to the selected training configuration.
+
+Ranged combat trains Ranged and may contribute to Defense according to defined training rules.
+
+Clearly specify how experience is distributed.
+
+Do not award incompatible combat experience.
+
+Combat timing
+
+The player and enemy have independent attack intervals.
+
+Both must display attack progress.
+
+Each attack resolves accuracy, damage, critical hits, defensive effects, health changes and applicable effects.
+
+Combat must not be represented solely by a timer that automatically grants victory.
+
+Enemy attacks must actually affect the player's health.
+
+Combat automation
+
+Support:
+
+- Auto Fight.
+- Auto Repeat.
+- Auto Heal.
+- Auto Potion.
+- Auto Loot.
+- Auto Equip.
+- Auto Sell.
+- Configurable healing threshold.
+- Configurable safety-stop conditions.
+
+Automation must follow player-defined settings.
+
+Food and ammunition
+
+Food is consumed when healing conditions are met.
+
+Food consumption must have a defined cooldown.
+
+Ammunition is consumed by applicable ranged attacks.
+
+If food, ammunition or another essential resource becomes unavailable, apply the appropriate configured combat behavior.
+
+Food completed through concurrent Cooking becomes available to combat after the corresponding cooking action finishes.
+
+Death
+
+When health reaches zero:
+
+- Stop combat.
+- Retain previously earned rewards.
+- Reset the unfinished enemy encounter.
+- Apply a balanced recovery timer or recovery requirement.
+- Require appropriate player intervention before restarting.
+
+Do not create uncontrolled automatic resurrection loops.
+
+---
+
+19. MONSTER SYSTEM
+
+Every monster must have a complete data definition.
+
+Include:
+
+- Name.
+- Level.
+- Health.
+- Minimum damage.
+- Maximum damage.
+- Attack interval.
+- Accuracy.
+- Defense.
+- Applicable special mechanics.
+- Experience rewards.
+- Gold rewards.
+- Loot table.
+- Rare drops.
+- Pet drop probability.
+- Mastery milestones.
+- Region association.
+
+Use plain English monster names.
+
+Monster examples
+
+Early enemies:
+
+Hen, Sheep, Cow, Pig, Rabbit, Rat, Fox, Boar, Wolf and Spider.
+
+Intermediate enemies:
+
+Goblin, Bandit, Bear, Snake, Skeleton, Orc, Troll, Ogre and Golem.
+
+Advanced enemies:
+
+Giant, Dragon, Ice Giant, Polar Bear, Crocodile, Scorpion and powerful regional variants.
+
+Each enemy must provide meaningful progression or resources.
+
+---
+
+20. MONSTER LOOT SYSTEM
+
+Monsters must drop actual usable items.
+
+Do not restrict combat rewards to gold and experience.
+
+Each monster has its own independent loot table.
+
+For example:
+
+Hen
+
+- Raw Chicken.
+- Feathers.
+- Bones.
+- Rare Hen Pet.
+
+Sheep
+
+- Wool.
+- Raw Lamb.
+- Bones.
+- Rare Sheep Pet.
+
+Cow
+
+- Hide.
+- Raw Beef.
+- Bones.
+- Rare Cow Pet.
+
+Wolf
+
+- Hide.
+- Raw Meat.
+- Bones.
+- Wolf Fang.
+- Rare Wolf Pet.
+
+Goblin
+
+- Gold.
+- Equipment.
+- Metal components.
+- Other appropriate materials.
+
+Dragon
+
+- Dragon Hide.
+- Dragon Scales.
+- Dragon Bones.
+- Claws.
+- Rare equipment.
+- Rare Dragon Pet.
+
+Every loot entry must define its probability and possible quantity.
+
+A monster can drop several different items from a single defeat.
+
+Equipment rarity is rolled separately from the initial equipment drop probability.
+
+All rewards must be added to the actual inventory.
+
+Rare drops must be identifiable in combat logs and offline reports.
+
+---
+
+21. WORLD AND REGION SYSTEM
+
+Create an original world consisting of progressively unlocked regions.
+
+Suggested initial regions:
+
+Region| Suggested requirement| Boss
+Farm| Level 1| Bull
+Grassland| Level 10| Giant Boar
+Forest| Level 25| Giant Spider
+Cave| Level 40| Cave Troll
+Swamp| Level 55| Giant Crocodile
+Desert| Level 70| Giant Scorpion
+Mountain| Level 85| Mountain Giant
+Ruins| Level 100| Skeleton King
+Snowfield| Level 115| Ice Giant King
+Volcano| Level 130| Dragon King
+
+Use a clearly defined combat or world progression level.
+
+Region unlocking may require combat progression, gold, previous boss defeats or quest completion.
+
+Every region must contain:
+
+- Standard monsters.
+- Advanced monsters.
+- Unique resources.
+- Equipment drops.
+- A regional boss.
+- Progression requirements.
+- Completion milestones.
+- Associated quests.
+
+Previously unlocked regions must remain accessible.
+
+---
+
+22. BOSS SYSTEM
+
+Bosses must provide more complex automated encounters than ordinary monsters.
+
+Support:
+
+- Higher health.
+- Higher damage.
+- Defensive phases.
+- Increased attack speed.
+- Physical attack patterns.
+- Temporary armor.
+- Multiple encounter phases.
+
+Do not introduce magic combat merely to create boss complexity.
+
+Bosses may provide exclusive equipment, rare resources, pets, progression unlocks and permanent bonuses.
+
+Boss encounter difficulty must be balanced against equipment tiers, food consumption and combat statistics.
+
+---
+
+23. EQUIPMENT SYSTEM
+
+Implement material tiers independently from equipment rarity.
+
+Suggested melee material progression:
+
+1. Copper.
+2. Bronze.
+3. Iron.
+4. Steel.
+5. Nickel Steel.
+6. Cobalt Steel.
+7. Titanium.
+8. Tungsten Alloy.
+9. Platinum Alloy.
+
+Suggested ranged armor progression:
+
+1. Cloth.
+2. Leather.
+3. Hardened Leather.
+4. Reinforced Leather.
+5. Wolf Hide.
+6. Bear Hide.
+7. Crocodile Hide.
+8. Dragon Hide.
+9. Dragon Scale.
+
+These are game-balanced equipment materials, not a requirement for realistic historical metallurgy.
+
+Equipment slots
+
+Include:
+
+- Helmet.
+- Chest.
+- Legs.
+- Gloves.
+- Boots.
+- Main Hand.
+- Off Hand.
+- Cape.
+- Amulet.
+- Ring.
+- Accessory.
+- Ammunition.
+
+Support separate Melee, Ranged and Skilling loadouts.
+
+Skilling equipment includes axes, pickaxes, fishing equipment and relevant production tools.
+
+Equipment functionality
+
+Every equipment item must contain:
+
+- Unique identity.
+- Equipment type.
+- Material.
+- Rarity.
+- Level requirement.
+- Applicable statistics.
+- Equipment slot.
+- Acquisition sources.
+- Selling value.
+- Enhancement state.
+- Lock status.
+
+Equipment comparison must display meaningful differences.
+
+Automatic equipment selection must respect the player's chosen priorities, equipment requirements and compatible weapon configurations.
+
+---
+
+24. EQUIPMENT RARITY SYSTEM
+
+Implement a twenty-one-tier equipment rarity system.
+
+Use independent, understandable rarity names:
+
+1. Common.
+2. Uncommon.
+3. Fine.
+4. Superior.
+5. Rare.
+6. Exceptional.
+7. Elite.
+8. Epic.
+9. Masterwork.
+10. Exquisite.
+11. Legendary.
+12. Mythic.
+13. Ancient.
+14. Royal.
+15. Perfect.
+16. Exalted.
+17. Divine.
+18. Immortal.
+19. Eternal.
+20. Supreme.
+21. Unique.
+
+Each rarity has a distinct but restrained visual treatment.
+
+Rarity must affect applicable item statistics, acquisition probability, selling value, collection progression and Forge requirements.
+
+Base-stat multipliers may progress from approximately 1× at Common to approximately 8× at the highest rarity, subject to balancing.
+
+Do not blindly multiply every percentage-based statistic by rarity multipliers.
+
+Percentage effects must have independent scaling and caps.
+
+All rarity probabilities must form valid probability distributions.
+
+Extremely rare equipment must remain obtainable through legitimate gameplay.
+
+Do not make higher rarities available exclusively through paid purchases.
+
+---
+
+25. FORGE SYSTEM
+
+The Forge allows duplicate equipment to be converted into higher-rarity equipment.
+
+Require compatible equipment duplicates, gold and optional supporting materials.
+
+Forging must require processing time.
+
+For example, several Rare Iron Swords may be combined to produce an Epic Iron Sword.
+
+The exact number of duplicates and additional costs must scale appropriately with rarity.
+
+Support:
+
+- Duplicate selection.
+- Upgrade preview.
+- Material requirements.
+- Gold requirements.
+- Duration.
+- Batch forging.
+- Item reservation.
+- Progress tracking.
+- Cancellation.
+- Locked item protection.
+- Offline processing.
+
+The Forge must not automatically consume equipped or locked items.
+
+---
+
+26. INVENTORY SYSTEM
+
+Create a complete functional inventory.
+
+Support:
+
+- Stackable resources.
+- Stackable consumables.
+- Equipment instances.
+- Item quantities.
+- Item categories.
+- Search.
+- Sorting.
+- Rarity filters.
+- Item details.
+- Equipment comparison.
+- Item locking.
+- Bulk selling.
+- Equipment selection.
+- Material reservation.
+
+Inventory categories include:
+
+Weapons, Armor, Accessories, Tools, Resources, Components, Raw Food, Cooked Food, Potions, Ammunition and Special Items.
+
+Item details should explain where an item is obtained and what it is used for.
+
+Reserved resources must not be sold or consumed by unrelated activities.
+
+Equipped equipment must be protected against accidental sale.
+
+All inventory operations must be validated to prevent negative quantities and item duplication.
+
+---
+
+27. PET SYSTEM
+
+Implement collectible pets obtained through gameplay.
+
+Pets may be acquired from gathering, production, monster drops, bosses, Hunting, achievements and events.
+
+Example pets:
+
+- Beaver.
+- Mole.
+- Otter.
+- Hen.
+- Fox.
+- Wolf.
+- Bear.
+- Dragon.
+
+Each pet has a distinct passive effect.
+
+Effects include gathering efficiency, additional resources, production speed, additional outputs, improved combat statistics, experience and item discovery.
+
+Define active pet slots and collection bonuses separately.
+
+Prevent uncontrolled stacking of every pet effect.
+
+Duplicate pets may contribute towards balanced pet upgrades or another permanent progression system.
+
+---
+
+28. MONSTER MASTERY
+
+Track lifetime defeats for every monster.
+
+Monster-specific milestones provide permanent bonuses against that monster.
+
+Possible milestones:
+
+- 100 defeats.
+- 500 defeats.
+- 1,000 defeats.
+- 2,500 defeats.
+- 5,000 defeats.
+- 10,000 defeats.
+- 25,000 defeats.
+- 50,000 defeats.
+
+Rewards may improve damage, defense, experience, gold and item drop probabilities.
+
+Monster Mastery is independent of the Hunting skill.
+
+Ordinary combat must contribute towards Monster Mastery.
+
+Mastery progression must survive Prestige.
+
+---
+
+29. COLLECTION SYSTEM
+
+Create a permanent collection system that tracks equipment and other discoveries.
+
+Include:
+
+- Discovered weapons.
+- Discovered armor.
+- Material tiers.
+- Equipment rarities.
+- Accessories.
+- Pets.
+- Rare resources.
+- Boss equipment.
+- Special collectibles.
+
+Collection milestones grant permanent bonuses.
+
+Bonuses may improve health, damage, defense, gathering efficiency, production efficiency and experience.
+
+Clearly distinguish discovered items from currently owned items.
+
+Selling an item must not erase its recorded discovery.
+
+Collection rewards must not be claimable repeatedly.
+
+---
+
+30. HUNTING SYSTEM
+
+Hunting is an advanced, level-gated monster contract system.
+
+Unlock Hunting after a significant world progression milestone.
+
+The initial proposed requirement is defeating the final standard regional boss.
+
+Hunting introduces specialized encounters against existing and advanced enemies.
+
+Implement:
+
+- Hunting contracts.
+- Hunt targets.
+- Difficulty selection.
+- Hunting experience.
+- Hunting Points.
+- Hunting Shop.
+- Exclusive equipment.
+- Permanent hunting perks.
+- Rare materials.
+- Special pets.
+
+Support difficulty ratings from one to ten stars, plus rare eleven- and twelve-star Alpha encounters.
+
+Higher difficulty increases enemy power and reward potential.
+
+Hunting uses the primary activity slot.
+
+Hunting must remain compatible with the normal Melee and Ranged combat systems.
+
+---
+
+31. SKILL MASTERY
+
+Implement activity mastery separately from ordinary skill levels.
+
+Mastery rewards repeated participation in individual activities.
+
+Examples:
+
+- Woodcutting mastery for individual trees.
+- Cooking mastery for individual recipes.
+- Smithing mastery for individual recipes.
+- Crafting mastery for individual recipes.
+- Thieving mastery for individual targets.
+- Monster Mastery for individual enemies.
+
+Mining and Fishing use overall activity mastery because both have a single shared activity.
+
+Do not introduce selectable Mining or Fishing resource activities through mastery.
+
+Mastery may improve speed, success probability, resource output, efficiency and rare discovery.
+
+Mastery is retained after Prestige.
+
+---
+
+32. PRESTIGE SYSTEM
+
+Implement individual Skill Prestige as a major long-term progression system.
+
+Skill Prestige eligibility
+
+A skill becomes eligible for Prestige when it reaches level 130.
+
+Prestige must be manually initiated.
+
+It must never occur automatically.
+
+Before Prestige begins:
+
+- The affected skill must stop training.
+- The player must review the reset consequences.
+- The player must confirm the action.
+
+Prestige requires a defined processing duration.
+
+The proposed starting duration is five minutes.
+
+Prestige may continue offline.
+
+Prestige result
+
+Upon successful completion:
+
+- The affected skill returns to level 1.
+- Its current-cycle experience resets.
+- Its Prestige rank increases by one.
+- The player earns Prestige Points.
+- Permanent bonuses are awarded.
+
+Other skills remain unaffected.
+
+Retained progression
+
+Prestige must retain:
+
+- Gold.
+- Inventory.
+- Equipment.
+- Pets.
+- Collections.
+- Achievements.
+- Mastery.
+- Lifetime statistics.
+- Historical highest levels.
+- Region unlocks.
+- Boss completion records.
+- Previous Prestige ranks.
+- Permanent upgrades.
+
+Resource and recipe eligibility
+
+Current skill levels determine resource and recipe availability.
+
+For example, after Mining Prestige, Coal becomes the only initially available Mining resource again.
+
+Previously unlocked minerals become available as the player retrains the skill.
+
+Fishing follows the same principle.
+
+This is an intentional Prestige reset exception to the normal rule that previously unlocked resources remain available.
+
+Cooking remains permanently unlocked after its original unlock requirements are completed, but its recipes return to the current Cooking level requirements.
+
+Equipment eligibility
+
+Appropriate equipment requirements may use historical highest skill levels.
+
+Players should retain access to previously earned advanced equipment during subsequent Prestige cycles.
+
+Equipment access must not bypass current-level resource and recipe requirements.
+
+Prestige bonuses
+
+Each Prestige rank provides permanent skill-specific experience and efficiency benefits.
+
+Example starting progression:
+
+- 5% additional skill experience per Prestige.
+- 2% additional relevant efficiency per Prestige.
+
+Skill-specific benefits may include:
+
+- Mining: extraction success and yield.
+- Fishing: catch success and yield.
+- Woodcutting: chopping efficiency.
+- Cooking: speed and fuel efficiency.
+- Smithing: production efficiency.
+- Crafting: production efficiency.
+- Alchemy: brewing efficiency.
+- Enchanting: enhancement effectiveness.
+- Prayer: blessing effectiveness.
+- Thieving: success and rewards.
+- Hunting: hunt efficiency.
+- Attack: accuracy.
+- Strength: physical damage.
+- Defense: defensive effectiveness.
+- Ranged: ranged effectiveness.
+
+Apply diminishing returns and appropriate caps.
+
+Prestige must not create unlimited production speed, zero-duration activities, free resource production or guaranteed rare drops.
+
+Support unlimited Prestige ranks through sustainable scaling.
+
+Prestige experience scaling
+
+Later Prestige cycles may require progressively more experience.
+
+Use scalable formulas balancing increased experience requirements against permanent bonuses.
+
+Avoid extreme scaling that makes advanced Prestige ranks effectively impossible.
+
+Prestige Points
+
+Prestige Points are earned through completed Prestige cycles.
+
+They cannot be directly purchased with real money.
+
+Create a Prestige Shop containing permanent upgrades such as:
+
+- Global experience.
+- Gathering efficiency.
+- Production speed.
+- Maximum Health.
+- Physical Damage.
+- Defense.
+- Item Discovery.
+- Healing Efficiency.
+- Fuel Efficiency.
+- Additional offline time.
+
+Upgrades have increasing costs, defined effects and balanced limits.
+
+Account Prestige
+
+Include an optional advanced Account Prestige system.
+
+Suggested requirements:
+
+- All skills at level 130.
+- At least one individual Prestige in every skill.
+- All standard regions unlocked.
+- All standard bosses defeated.
+
+Account Prestige resets current skill levels while retaining historical progression, equipment, items, individual Prestige ranks and permanent upgrades.
+
+It provides additional account-wide permanent benefits.
+
+The player must manually initiate and confirm Account Prestige.
+
+Prestige interface
+
+Integrate Prestige into individual skill screens and the Account section.
+
+Display current rank, eligibility, bonuses, next-rank preview, processing duration, reset consequences and Prestige Points.
+
+Do not add another primary navigation tab.
+
+---
+
+33. QUEST SYSTEM
+
+Implement introductory quests, progression quests, daily quests, weekly quests, combat quests, skill quests, collection quests and boss quests.
+
+Quests must track actual gameplay events.
+
+Examples:
+
+- Mine 20 Coal.
+- Catch 25 Shrimp.
+- Cook 10 portions of food.
+- Defeat 100 Wolves.
+- Produce 50 Iron Bars.
+- Discover a Rare Sword.
+- Complete a Prestige cycle.
+
+Rewards may include gold, experience, equipment, resources, titles, chests and permanent bonuses.
+
+Quest completion and rewards must be validated.
+
+Do not allow repeated claims of one-time rewards.
+
+---
+
+34. ACHIEVEMENTS
+
+Implement achievements for:
+
+- Skill levels.
+- Prestige ranks.
+- Lifetime experience.
+- Monster defeats.
+- Boss completions.
+- Resource collection.
+- Equipment discovery.
+- Rare item acquisition.
+- Pet collection.
+- Mastery progression.
+- Playtime.
+- World progression.
+
+Achievement progress must be retained after Prestige.
+
+Achievements may provide meaningful permanent rewards and cosmetic recognition.
+
+---
+
+35. WORLD BOSS SYSTEM
+
+Implement cooperative World Boss events using an appropriate online backend.
+
+Players contribute damage towards shared community objectives.
+
+Include:
+
+- Limited attempts.
+- Personal damage milestones.
+- Community damage milestones.
+- Event duration.
+- Contribution statistics.
+- Reward chests.
+- Exclusive equipment.
+- Rare pets.
+
+World Boss rewards must be validated by the backend.
+
+Do not simulate fake community participants or fabricate global player statistics.
+
+---
+
+36. TOWN HALL
+
+Create a Town Hall system supporting collective player contributions.
+
+Players may contribute gold and resources towards temporary community-wide bonuses.
+
+Potential bonuses:
+
+- Experience.
+- Gathering speed.
+- Production efficiency.
+- Resource yield.
+- Item discovery.
+- Gold rewards.
+
+Contributions must consume actual resources.
+
+Community progression requires a functional backend.
+
+---
+
+37. WEATHER AND SEASONS
+
+Implement optional environmental modifiers.
+
+Examples:
+
+- Rain improves Fishing.
+- Clear weather improves gathering.
+- Fog reduces combat accuracy.
+- Snow affects cold-region activities.
+- Spring improves resource acquisition.
+- Summer improves production.
+- Autumn improves resource yield.
+- Winter improves selected rare discoveries.
+
+Weather and seasonal effects must be visible and understandable.
+
+Avoid modifiers that make ordinary gameplay excessively frustrating.
+
+The same environmental rules must apply to online and offline calculations.
+
+---
+
+38. ECONOMY SYSTEM
+
+Gold is the primary currency.
+
+Additional currencies include Hunting Points, Prestige Points and Event Tokens where appropriate.
+
+Gold sources include:
+
+- Combat.
+- Thieving.
+- Selling items.
+- Quests.
+- Achievements.
+- Events.
+
+Gold sinks include:
+
+- Region unlocks.
+- Equipment forging.
+- Equipment enhancement.
+- Specialized purchases.
+- Community contributions.
+- Appropriate services.
+
+Maintain a sustainable resource economy.
+
+Resources must have recurring uses.
+
+Wood supports Cooking and Crafting.
+
+Coal supports Smithing.
+
+Food and ammunition support combat.
+
+Monster materials support Crafting, Alchemy, Prayer and equipment production.
+
+Duplicate equipment supports the Forge.
+
+Rare equipment supports long-term collections and character improvement.
+
+Analyze resource generation and consumption rates across early, middle, late and Prestige gameplay.
+
+Prevent excessive resource inflation and economically useless content.
+
+---
+
+39. OFFLINE PROGRESSION
+
+Offline progression is a core gameplay system, not a simplified login reward.
+
+When the player leaves, persist:
+
+- Active primary activity.
+- Active passive Cooking batch.
+- Authorized production batches.
+- Current progress.
+- Activity timestamps.
+- Character health.
+- Enemy health.
+- Equipment.
+- Inventory.
+- Reserved materials.
+- Skill levels.
+- Prestige ranks.
+- Active effects.
+- Automation settings.
+
+When the player returns, simulate completed actions according to the same gameplay rules used during online progression.
+
+Offline gathering
+
+Resolve actual resource probabilities.
+
+Mining and Fishing must unlock new resources dynamically when levels increase during offline simulation.
+
+Offline production
+
+Consume materials and produce outputs according to valid recipe durations.
+
+Stop when the authorized batch finishes or resources become unavailable.
+
+Offline combat
+
+Resolve:
+
+- Player attacks.
+- Enemy attacks.
+- Accuracy.
+- Damage.
+- Healing.
+- Food consumption.
+- Ammunition consumption.
+- Potion effects.
+- Enemy defeats.
+- Experience.
+- Gold.
+- Item drops.
+- Death.
+- Safety-stop conditions.
+
+Concurrent activity simulation
+
+All concurrent activities must share the same simulated timeline.
+
+If Cooking completes a food portion while combat is running, that food becomes available only after its actual completion time.
+
+Do not simulate the entire Cooking batch before resolving earlier combat events.
+
+Offline limits
+
+Use a configurable offline progression limit if necessary.
+
+Clearly communicate the limit to players.
+
+Prevent duplicate rewards, timestamp abuse, negative resources and save inconsistencies.
+
+Optimize long offline sessions without changing their expected gameplay behavior.
+
+Offline report
+
+Display:
+
+- Time away.
+- Activities completed.
+- Experience earned.
+- Levels gained.
+- Prestige completed.
+- Resources gathered.
+- Materials consumed.
+- Food cooked.
+- Monsters defeated.
+- Gold earned.
+- Equipment acquired.
+- Rare drops.
+- Pets obtained.
+- Activity completion or stop reasons.
+
+Provide a compact summary with expandable detailed results.
+
+---
+
+40. MAIN NAVIGATION
+
+Implement exactly five persistent primary navigation destinations:
+
+1. Skills.
+2. Combat.
+3. Items.
+4. Map.
+5. Account.
+
+Do not create a Tools tab or rename a miscellaneous Tools section to circumvent this requirement.
+
+Actual gathering tools remain part of the gameplay.
+
+Skills
+
+Contains:
+
+- Skill overview.
+- Individual skill screens.
+- Gathering.
+- Production.
+- Cooking.
+- Mastery.
+- Skill Prestige.
+
+Combat
+
+Contains:
+
+- Active combat.
+- Enemy selection.
+- Combat statistics.
+- Automation settings.
+- Monster Mastery.
+- Hunting.
+- World Boss.
+
+Items
+
+Contains:
+
+- Inventory.
+- Equipment.
+- Skilling equipment.
+- Forge.
+- Collection.
+- Pets.
+
+Map
+
+Contains:
+
+- Regions.
+- Locations.
+- Unlock requirements.
+- Town Hall.
+- World events.
+- Weather and seasons.
+
+Account
+
+Contains:
+
+- Character profile.
+- Quests.
+- Achievements.
+- Journal.
+- Lifetime statistics.
+- Prestige overview.
+- Prestige Shop.
+- Account Prestige.
+- Shop.
+- Settings.
+- Cloud synchronization.
+- Help.
+
+---
+
+41. COMPLETE UI/UX REQUIREMENTS
+
+Create a cohesive, professionally designed mobile RPG interface.
+
+Prioritize information density, readability, usability and efficient navigation.
+
+The interface must not resemble a generic AI-generated dashboard.
+
+Visual direction
+
+Use:
+
+- Restrained medieval dark theme.
+- Consistent original pixel-art assets.
+- Readable typography.
+- Clear information hierarchy.
+- Compact layouts.
+- Moderate spacing.
+- Subtle separators.
+- Functional progress bars.
+- Consistent item icons.
+- Restrained rarity indicators.
+- Clearly recognizable gameplay controls.
+
+Avoid:
+
+- Oversized cards.
+- Excessive borders.
+- Huge decorative headers.
+- Excessive gradients.
+- Unnecessary glowing effects.
+- Oversaturated colors.
+- Excessive empty space.
+- Repetitive decorative panels.
+- Unnecessary visual effects.
+- Inconsistent icons.
+- Tiny unreadable text.
+- Fragmented screen layouts.
+
+Suggested design tokens
+
+- Main background: #0E1016.
+- Secondary surface: #191C25.
+- Elevated surface: #292E39.
+- Primary text: #E7E9ED.
+- Secondary text: #969CAA.
+- Experience: #559DD7.
+- Success: #59B87D.
+- Danger: #C96161.
+- Currency: #C9AA65.
+
+These are starting design tokens, not mandatory final colors.
+
+Develop a distinctive visual identity rather than directly reproducing another game's appearance.
+
+Typography
+
+Use readable, compact typography appropriate for mobile screens.
+
+Apply consistent hierarchy to titles, labels, numerical statistics, metadata and controls.
+
+Use tabular numerals where appropriate.
+
+Layout
+
+Use responsive mobile-first layouts.
+
+Maintain appropriate touch targets.
+
+Support different screen dimensions, system font sizes and safe areas.
+
+Avoid horizontal overflow and clipped information.
+
+Use spacing and typography before adding unnecessary card containers.
+
+---
+
+42. SCREEN-SPECIFIC REQUIREMENTS
+
+Skills overview
+
+Display all fifteen skills in an efficient grid or compact structured layout.
+
+Each skill displays its icon, name, current level, experience progress, Prestige rank and active or locked state.
+
+Selecting a skill opens its individual screen.
+
+Mining
+
+Display one mining vein and one active mining timer.
+
+Display possible minerals as informational probability rows.
+
+Do not provide selectable ore veins.
+
+Fishing
+
+Display one fishing spot and one active fishing timer.
+
+Display possible species as informational probability rows.
+
+Do not provide selectable fish targets.
+
+Cooking
+
+Display the cooking station, available recipes, ingredients, fuel, batch controls, individual portion progress and overall batch progress.
+
+Clearly indicate that the primary activity continues independently.
+
+Other production skills
+
+Use consistent recipe layouts showing:
+
+- Recipe icon.
+- Recipe name.
+- Level requirement.
+- Ingredients.
+- Owned quantities.
+- Production duration.
+- Experience.
+- Output.
+- Current progress.
+- Start and Cancel controls.
+
+Combat
+
+Display:
+
+- Player health.
+- Enemy health.
+- Player attack progress.
+- Enemy attack progress.
+- Enemy artwork.
+- Enemy name and level.
+- Combat style.
+- Current equipment statistics.
+- Food.
+- Ammunition where applicable.
+- Potions.
+- Active blessings.
+- Active pet.
+- Automation controls.
+- Session statistics.
+- Loot results.
+
+Do not display Magic combat controls.
+
+Inventory
+
+Use an efficient item grid with appropriate filtering and sorting.
+
+Show item quantities and rarity.
+
+Selecting an item opens contextual details and actions.
+
+Equipment
+
+Display equipped items, loadout selection, derived statistics and equipment comparison.
+
+Support Melee, Ranged and Skilling configurations.
+
+Map
+
+Display regions, unlock requirements, current progress, bosses and associated enemies.
+
+Locked regions must clearly communicate their requirements.
+
+Prestige
+
+Display eligibility, current rank, permanent bonuses, required processing time, reset information and next-rank benefits.
+
+Activity status
+
+Provide a compact persistent or easily accessible activity status area.
+
+Display the active primary activity and passive Cooking activity simultaneously.
+
+Screen navigation must not stop either activity.
+
+---
+
+43. USER EXPERIENCE AND QUALITY OF LIFE
+
+Support:
+
+- Searchable inventory.
+- Item source information.
+- Item usage information.
+- Recipe ingredient availability.
+- Batch quantity controls.
+- Equipment comparison.
+- Auto-equipment priorities.
+- Item locking.
+- Rarity protection.
+- Bulk selling.
+- Loot logs.
+- Session statistics.
+- Experience per hour.
+- Resource output per hour.
+- Gold per hour.
+- Combat efficiency.
+- Clear unlock requirements.
+- Appropriate confirmations.
+- Accessible descriptions and tooltips.
+- Reduced animation mode.
+- Notification preferences.
+
+Do not overwhelm new players by exposing every advanced system immediately.
+
+Progressively reveal features while allowing players to understand future unlock requirements.
+
+---
+
+44. MONETIZATION
+
+If monetization is implemented, maintain a fair free-to-play experience.
+
+Avoid mandatory advertisements, forced energy restrictions, paid-exclusive progression systems and direct purchases of Prestige Points.
+
+Optional purchases may include cosmetics, supporter packs or appropriately balanced convenience features.
+
+Clearly disclose purchases and benefits.
+
+Core skills, regions, monsters, equipment, Prestige and gameplay systems must remain accessible through legitimate gameplay.
+
+---
+
+45. TECHNICAL ARCHITECTURE
+
+Build the game using a clean, modular and maintainable architecture.
+
+Choose a production-appropriate technology stack compatible with the target environment.
+
+If an existing project is provided, inspect it and use its established architecture where practical rather than restarting unnecessarily.
+
+Separate gameplay logic from interface rendering.
+
+Implement independent systems for:
+
+- Game State.
+- Activity Scheduling.
+- Skills.
+- Experience.
+- Resource Gathering.
+- Production.
+- Combat.
+- Inventory.
+- Equipment.
+- Loot.
+- Rarity.
+- Pets.
+- Mastery.
+- Collections.
+- Quests.
+- Achievements.
+- Regions.
+- Economy.
+- Prestige.
+- Offline Simulation.
+- Save Management.
+- Online Services.
+
+Use a centralized or coordinated activity scheduler.
+
+Do not create uncontrolled independent timers inside UI components.
+
+Use a single authoritative gameplay state.
+
+Every screen must observe actual game state rather than maintain disconnected duplicate values.
+
+Apply deterministic or reproducible simulation where appropriate.
+
+Ensure gameplay continues correctly during navigation and application lifecycle changes.
+
+---
+
+46. DATA-DRIVEN CONTENT
+
+Use structured, data-driven definitions for:
+
+- Skills.
+- Resources.
+- Items.
+- Equipment.
+- Materials.
+- Rarities.
+- Recipes.
+- Monsters.
+- Loot tables.
+- Regions.
+- Pets.
+- Blessings.
+- Potions.
+- Quests.
+- Achievements.
+- Mastery milestones.
+- Hunting contracts.
+- Prestige upgrades.
+- Events.
+
+Content should be expandable without rewriting core gameplay engines.
+
+Use stable unique identifiers.
+
+Keep display names separate from internal identifiers.
+
+Validate all content references.
+
+Every required crafting ingredient must have an acquisition method.
+
+Every item should have an intended purpose, acquisition method and appropriate progression position.
+
+---
+
+47. SAVE AND DATA PERSISTENCE
+
+Implement reliable automatic saving.
+
+Persist all character progression, inventory, equipment, skill levels, experience, timers, Prestige ranks, unlocks, statistics, settings, quests, collections and active activities.
+
+Support:
+
+- Local saves.
+- Save versioning.
+- Migration.
+- Corruption recovery.
+- Cloud synchronization where available.
+- Conflict resolution.
+- Offline reward deduplication.
+- Transaction integrity.
+
+Save important changes immediately where appropriate.
+
+Prevent item duplication, repeated reward claims, negative inventory quantities and partial transactions.
+
+Do not lose player progress after an application restart, update or unexpected closure.
+
+---
+
+48. PERFORMANCE REQUIREMENTS
+
+Optimize for ordinary mobile devices, including lower-powered devices.
+
+Avoid excessive battery consumption, unnecessary animations, memory leaks and continuous high-frequency interface updates.
+
+Use efficient state management and rendering.
+
+Large inventories and long loot histories must remain responsive.
+
+Offline processing must be efficient even after extended periods away.
+
+Use appropriate numerical representations for large incremental-game values.
+
+Handle overflow and precision limitations.
+
+---
+
+49. GAME BALANCING
+
+Create centralized, configurable balancing definitions.
+
+Balance:
+
+- Experience curves.
+- Skill unlocks.
+- Activity durations.
+- Resource probabilities.
+- Resource quantities.
+- Fuel requirements.
+- Healing values.
+- Equipment statistics.
+- Rarity probabilities.
+- Monster statistics.
+- Loot probabilities.
+- Gold rewards.
+- Gold costs.
+- Production recipes.
+- Mastery bonuses.
+- Pet effects.
+- Prestige scaling.
+- Permanent upgrades.
+
+Do not scatter unexplained balancing constants throughout the codebase.
+
+Numerical examples in this prompt are initial design values and may be refined to maintain a sustainable economy.
+
+Preserve the required gameplay mechanics when changing balancing values.
+
+Verify that all skills are trainable from a fresh account.
+
+Ensure there are no progression deadlocks, including unavailable crafting ingredients, impossible equipment requirements or mandatory systems that cannot initially be unlocked.
+
+---
+
+50. TESTING AND QUALITY ASSURANCE
+
+Test every implemented gameplay system.
+
+Include tests for:
+
+- Mining level 1 unsuccessful and successful extraction.
+- Mining level increases introducing new minerals.
+- Independent mineral probabilities.
+- Fishing level 1 unsuccessful and successful catches.
+- Fishing level increases introducing new species.
+- Cooking locked at game start.
+- Cooking unlocking correctly.
+- Cooking requiring wood.
+- Cooking requiring raw food.
+- Different food durations.
+- Cooking running alongside Mining.
+- Cooking running alongside Combat.
+- Completed food becoming available at the correct time.
+- Batch completion.
+- Batch cancellation.
+- Material reservation.
+- Smithing and Crafting production.
+- Equipment requirements.
+- Item rarity generation.
+- Monster loot generation.
+- Combat accuracy and damage.
+- Automatic healing.
+- Ammunition consumption.
+- Player death.
+- Inventory protection.
+- Offline simulation.
+- Concurrent offline activities.
+- Save restoration.
+- Skill Prestige.
+- Prestige resource unlock resets.
+- Retained equipment and collections.
+- Prestige Point rewards.
+- Permanent bonus calculations.
+- Prevention of duplicated rewards.
+- Navigation functionality.
+
+Test edge cases, including simultaneous activity completions, low resources, interrupted saves, application restarts and extremely large progression values.
+
+---
+
+51. DEVELOPMENT EXECUTION
+
+Approach development in structured phases.
+
+Phase 1 — Foundation
+
+Implement architecture, game state, persistence, activity scheduling, data definitions and navigation.
+
+Phase 2 — Gathering
+
+Implement Mining, Fishing, Woodcutting, skill progression, tools and inventory.
+
+Phase 3 — Production
+
+Implement Cooking, Smithing, Crafting, Alchemy, Enchanting and Prayer.
+
+Phase 4 — Combat
+
+Implement Melee, Ranged, monsters, health, damage, automation, food, ammunition and loot.
+
+Phase 5 — World progression
+
+Implement regions, bosses, equipment progression, rarity and the Forge.
+
+Phase 6 — Permanent progression
+
+Implement pets, collections, mastery, quests, achievements, Hunting and Prestige.
+
+Phase 7 — Offline systems
+
+Complete and validate accurate offline simulation across all activities.
+
+Phase 8 — UI/UX refinement
+
+Apply the complete visual system, improve usability, optimize layouts and polish every gameplay screen.
+
+Phase 9 — Online systems
+
+Implement cloud synchronization, World Bosses, Town Hall, events and associated backend requirements.
+
+Phase 10 — Testing and release preparation
+
+Perform functional testing, balancing, performance optimization, save validation and final interface refinement.
+
+Do not consider a phase complete merely because its interface exists.
+
+Each phase must contain functional systems connected to actual gameplay state.
+
+---
+
+52. FINAL ACCEPTANCE REQUIREMENTS
+
+The finished game must provide:
+
+- Fifteen functional trainable skills.
+- A normal skill level cap of 130.
+- Two physical combat styles.
+- Single-vein probabilistic Mining.
+- Single-spot probabilistic Fishing.
+- Progressively improving resource probabilities.
+- Multiple possible resources per gathering round.
+- Level-gated passive Cooking.
+- Mandatory wood fuel.
+- Manually initiated timed cooking batches.
+- Independent primary and passive activity progression.
+- Different durations for different production recipes.
+- Actual monster item drops.
+- A complete inventory.
+- Functional equipment and tool progression.
+- Twenty-one equipment rarity tiers.
+- Equipment forging.
+- Original world regions.
+- Boss encounters.
+- Monster Mastery.
+- Pets.
+- Collections.
+- Hunting.
+- Quests.
+- Achievements.
+- Individual Skill Prestige.
+- Prestige Points.
+- Permanent progression upgrades.
+- Accurate offline simulation.
+- Reliable save persistence.
+- Exactly five primary navigation destinations.
+- No separate Tools navigation section.
+- No Magic combat system.
+- Original artwork and world identity.
+- Plain English naming throughout.
+- Professional mobile UI/UX.
+
+Do not use static placeholders as substitutes for gameplay.
+
+Do not create buttons without functionality.
+
+Do not award resources without valid gameplay events.
+
+Do not introduce instantaneous resource production.
+
+Do not copy distinctive names or visual assets from existing games.
+
+Do not remove specified systems merely because their implementation is complex.
+
+The final product should be a cohesive, expandable and commercially presentable medieval incremental RPG with meaningful interconnected systems, reliable progression and substantial long-term replayability.
+
+Begin by establishing the game architecture, data models, progression rules and interface design system, then implement the complete game according to this specification.

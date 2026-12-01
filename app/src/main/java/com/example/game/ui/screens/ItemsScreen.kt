@@ -2,6 +2,7 @@ package com.example.game.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,7 +31,10 @@ import com.example.game.model.*
 import com.example.game.ui.GameViewModel
 import com.example.game.ui.components.PixelSprite
 import com.example.game.ui.components.RarityBadge
+import com.example.game.ui.components.RaritySpriteBox
+import com.example.game.ui.components.RarityVisuals
 import com.example.game.ui.components.formatDuration
+import com.example.game.ui.components.rarityCardSurface
 import com.example.ui.theme.*
 import kotlin.math.floor
 
@@ -304,13 +308,13 @@ private fun InventoryTabView(state: GameState, viewModel: GameViewModel) {
             val def = ItemCatalog.get(inst.itemId) ?: return@items
             val equipped = GameEngine.isEquipmentEquipped(state, inst.instanceId)
             val reserved = inst.instanceId in state.inventory.reservedEquipmentIds
+            val raritySpec = RarityVisuals.forRarity(inst.rarity)
+            val cardShape = RoundedCornerShape(8.dp)
 
-            Surface(
-              color = BgSurface,
-              shape = RoundedCornerShape(8.dp),
-              border = BorderStroke(1.dp, Color(inst.rarity.colorHex).copy(alpha = 0.45f)),
+            Box(
               modifier = Modifier
                 .fillMaxWidth()
+                .rarityCardSurface(inst.rarity, cardShape)
                 .clickable { inspectedEquip = inst },
             ) {
               Row(
@@ -318,14 +322,22 @@ private fun InventoryTabView(state: GameState, viewModel: GameViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
               ) {
-                PixelSprite(def.spriteKey, size = 28.dp)
+                RaritySpriteBox(def.spriteKey, inst.rarity, size = 28.dp)
                 Column(modifier = Modifier.weight(1f)) {
                   Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${def.name}${if (inst.enhancementLevel > 0) " +${inst.enhancementLevel}" else ""}", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                      text = "${def.name}${if (inst.enhancementLevel > 0) " +${inst.enhancementLevel}" else ""}",
+                      style = MaterialTheme.typography.labelLarge,
+                      color = if (inst.rarity.tier >= 11) raritySpec.primaryColor else TextPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f, fill = false),
+                    )
                     RarityBadge(inst.rarity)
                   }
                   Text(
                     text = buildString {
+                      append("T${inst.rarity.tier} • ")
                       append(def.slot?.displayName ?: "")
                       if (equipped) append(" • EQUIPPED")
                       if (reserved) append(" • FORGE")
@@ -486,9 +498,12 @@ private fun InventoryTabView(state: GameState, viewModel: GameViewModel) {
         onDismissRequest = { inspectedEquip = null },
         containerColor = BgSurface,
         title = {
-          Column {
-            Text("${inst.rarity.displayName} ${def.name}", color = Color(inst.rarity.colorHex))
-            Text("Enhancement: +${inst.enhancementLevel} • Req ${def.requiredSkill?.displayName ?: "Level"} ${def.requiredLevel}", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            RaritySpriteBox(def.spriteKey, inst.rarity, size = 30.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text("${inst.rarity.displayName} ${def.name}", color = RarityVisuals.forRarity(inst.rarity).primaryColor)
+              Text("Tier ${inst.rarity.tier}/21 • Enhancement +${inst.enhancementLevel} • Req ${def.requiredSkill?.displayName ?: "Level"} ${def.requiredLevel}", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+            }
           }
         },
         text = {
@@ -703,30 +718,37 @@ private fun EquipmentLoadoutView(state: GameState, nowMs: Long, viewModel: GameV
               val idOrInst = equipped[slot]
               val inst = idOrInst?.let { state.inventory.equipment[it] }
               val def = inst?.itemId?.let { ItemCatalog.get(it) } ?: idOrInst?.let { ItemCatalog.get(it) }
-              val borderColor = if (inst != null) Color(inst.rarity.colorHex) else BorderSubtle
-
-              Surface(
-                color = BgSurface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, borderColor),
-                modifier = Modifier
+              val slotShape = RoundedCornerShape(8.dp)
+              val slotModifier = if (inst != null) {
+                Modifier
                   .weight(1f)
                   .height(86.dp)
-                  .clickable(enabled = idOrInst != null) { viewModel.unequipSlot(loadout, slot) },
-              ) {
+                  .rarityCardSurface(inst.rarity, slotShape)
+                  .clickable { viewModel.unequipSlot(loadout, slot) }
+              } else {
+                Modifier
+                  .weight(1f)
+                  .height(86.dp)
+                  .clip(slotShape)
+                  .background(BgSurface, slotShape)
+                  .border(1.dp, BorderSubtle, slotShape)
+                  .clickable(enabled = idOrInst != null) { viewModel.unequipSlot(loadout, slot) }
+              }
+
+              Box(modifier = slotModifier) {
                 Column(
-                  modifier = Modifier.padding(6.dp),
+                  modifier = Modifier.fillMaxSize().padding(6.dp),
                   horizontalAlignment = Alignment.CenterHorizontally,
                   verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                   Text(slot.displayName, fontSize = 9.sp, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                   if (def != null) {
-                    PixelSprite(def.spriteKey, size = 28.dp)
+                    RaritySpriteBox(def.spriteKey, inst?.rarity, size = 26.dp)
                     Text(
                       text = def.name,
                       fontSize = 10.sp,
                       fontWeight = FontWeight.Medium,
-                      color = if (inst != null) Color(inst.rarity.colorHex) else TextPrimary,
+                      color = inst?.let { RarityVisuals.forRarity(it.rarity).primaryColor } ?: TextPrimary,
                       maxLines = 1,
                       overflow = TextOverflow.Ellipsis,
                     )
@@ -755,32 +777,38 @@ private fun EquipmentLoadoutView(state: GameState, nowMs: Long, viewModel: GameV
           toolKinds.forEach { (kind, label) ->
             val bestInst = bestToolsByKind[kind]
             val bestDef = bestInst?.itemId?.let { ItemCatalog.get(it) }
+            val toolShape = RoundedCornerShape(8.dp)
+            val toolModifier = if (bestInst != null) {
+              Modifier.weight(1f).rarityCardSurface(bestInst.rarity, toolShape)
+            } else {
+              Modifier
+                .weight(1f)
+                .clip(toolShape)
+                .background(BgSurface, toolShape)
+                .border(1.dp, BorderSubtle, toolShape)
+            }
 
-            Surface(
-              color = BgSurface,
-              shape = RoundedCornerShape(8.dp),
-              border = BorderStroke(1.dp, bestInst?.let { Color(it.rarity.colorHex).copy(alpha = 0.6f) } ?: BorderSubtle),
-              modifier = Modifier.weight(1f),
-            ) {
+            Box(modifier = toolModifier) {
               Column(
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
               ) {
                 Text(label, fontSize = 10.sp, color = TextSecondary)
-                PixelSprite(
+                RaritySpriteBox(
                   spriteKey = bestDef?.spriteKey ?: when (kind) {
                     ToolKind.AXE -> "tool_axe"
                     ToolKind.PICKAXE -> "tool_pickaxe"
                     ToolKind.FISHING_ROD -> "tool_rod"
                   },
+                  rarity = bestInst?.rarity,
                   size = 24.dp,
                 )
                 Text(
                   text = bestDef?.name ?: "Starter",
                   fontSize = 10.sp,
                   fontWeight = FontWeight.SemiBold,
-                  color = bestInst?.let { Color(it.rarity.colorHex) } ?: TextPrimary,
+                  color = bestInst?.let { RarityVisuals.forRarity(it.rarity).primaryColor } ?: TextPrimary,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                 )
@@ -836,15 +864,21 @@ private fun ForgeTabView(state: GameState, viewModel: GameViewModel) {
       val req = rarity.forgeDuplicatesRequired
       val goldCost = (def.sellValue * rarity.forgeGoldCostMultiplier * 2.0).toLong().coerceAtLeast(100L)
 
-      Surface(color = BgSurface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, BorderSubtle)) {
+      val forgeShape = RoundedCornerShape(10.dp)
+      Box(modifier = Modifier.fillMaxWidth().rarityCardSurface(nextRarity, forgeShape)) {
         Row(
           modifier = Modifier.fillMaxWidth().padding(10.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          PixelSprite(def.spriteKey, size = 30.dp)
-          Column(modifier = Modifier.weight(1f)) {
-            Text("${req}x ${rarity.displayName} ${def.name} -> ${nextRarity.displayName}", style = MaterialTheme.typography.labelLarge)
+          RaritySpriteBox(def.spriteKey, nextRarity, size = 30.dp)
+          Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("${req}x ${def.name}", style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              RarityBadge(rarity)
+              Text("→", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+              RarityBadge(nextRarity)
+            }
             Text("Owned: ${instances.size} • Cost: ${BalanceConfig.formatNumber(goldCost)}g • Time: ${rarity.forgeDurationSec}s", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
           }
           OutlinedButton(

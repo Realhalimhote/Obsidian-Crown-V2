@@ -1,6 +1,8 @@
 package com.example.game.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,6 +27,9 @@ import com.example.game.model.*
 import com.example.game.ui.GameViewModel
 import com.example.game.ui.components.PixelSprite
 import com.example.game.ui.components.RarityBadge
+import com.example.game.ui.components.RaritySpriteBox
+import com.example.game.ui.components.RarityVisuals
+import com.example.game.ui.components.rarityCardSurface
 import com.example.ui.theme.*
 
 @Composable
@@ -212,21 +217,35 @@ fun EnchantingSkillView(
       val active = state.primaryActivity.type == PrimaryActivityType.ENCHANTING &&
         state.primaryActivity.targetInstanceIds.contains(inst.instanceId)
 
-      Surface(
-        color = BgSurface,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, if (active) AccentPurple else BorderSubtle),
-        modifier = Modifier.fillMaxWidth(),
-      ) {
+      val cardShape = RoundedCornerShape(8.dp)
+      val cardModifier = if (active) {
+        Modifier
+          .fillMaxWidth()
+          .clip(cardShape)
+          .background(RarityVisuals.forRarity(inst.rarity).cardBackgroundBrush, cardShape)
+          .border(1.5.dp, AccentPurple, cardShape)
+      } else {
+        Modifier
+          .fillMaxWidth()
+          .rarityCardSurface(inst.rarity, cardShape)
+      }
+
+      Box(modifier = cardModifier) {
         Row(
           modifier = Modifier.padding(10.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-          PixelSprite(def.spriteKey, size = 30.dp)
+          RaritySpriteBox(def.spriteKey, inst.rarity, size = 30.dp)
           Column(modifier = Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-              Text("${def.name} +${inst.enhancementLevel}", style = MaterialTheme.typography.titleMedium)
+              Text(
+                text = "${def.name} +${inst.enhancementLevel}",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (inst.rarity.tier >= 11) RarityVisuals.forRarity(inst.rarity).primaryColor else TextPrimary,
+                maxLines = 1,
+                modifier = Modifier.weight(1f, fill = false),
+              )
               RarityBadge(inst.rarity)
             }
             Text(

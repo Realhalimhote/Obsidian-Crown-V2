@@ -539,17 +539,50 @@ fun FloatingXpDropToast(
 
 @Composable
 fun RarityBadge(rarity: Rarity) {
-  val c = Color(rarity.colorHex)
+  val spec = RarityVisuals.forRarity(rarity)
+  val shape = RoundedCornerShape(4.dp)
   Text(
-    text = rarity.displayName,
-    style = MaterialTheme.typography.labelSmall,
-    color = c,
+    text = if (rarity.tier >= 11) "T${rarity.tier} ${rarity.displayName}" else rarity.displayName,
+    style = MaterialTheme.typography.labelSmall.copy(
+      fontWeight = if (rarity.tier >= 8) FontWeight.Bold else FontWeight.Medium,
+    ),
+    color = spec.primaryColor,
+    maxLines = 1,
     modifier = Modifier
-      .clip(RoundedCornerShape(4.dp))
-      .background(c.copy(alpha = 0.14f))
-      .border(1.dp, c.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+      .clip(shape)
+      .background(spec.badgeBackgroundBrush, shape)
+      .border(1.dp, spec.badgeBorderBrush, shape)
       .padding(horizontal = 6.dp, vertical = 2.dp),
   )
+}
+
+@Composable
+fun RaritySpriteBox(
+  spriteKey: String,
+  rarity: Rarity?,
+  size: androidx.compose.ui.unit.Dp = 28.dp,
+  modifier: Modifier = Modifier,
+) {
+  val shape = RoundedCornerShape(7.dp)
+  if (rarity == null) {
+    PixelSprite(spriteKey, size = size, modifier = modifier)
+  } else {
+    val spec = RarityVisuals.forRarity(rarity)
+    Box(
+      modifier = modifier
+        .size(size + 8.dp)
+        .clip(shape)
+        .background(spec.spritePedestalBrush, shape)
+        .border(
+          width = if (rarity.tier >= 11) 1.dp else 0.75.dp,
+          brush = spec.borderBrush,
+          shape = shape,
+        ),
+      contentAlignment = Alignment.Center,
+    ) {
+      PixelSprite(spriteKey, size = size)
+    }
+  }
 }
 
 @Composable

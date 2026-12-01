@@ -398,4 +398,25 @@ class ExampleUnitTest {
     assertEquals(equippedState, secondPass)
     assertEquals("Best eligible gear is already equipped.", secondMsg)
   }
+
+  @Test
+  fun rarityVisuals_coversAll21Tiers_withUniquePalettesAndProgressiveStyling() {
+    assertEquals(21, Rarity.entries.size)
+    val seenPairs = mutableSetOf<Pair<Long, Long>>()
+    Rarity.entries.forEach { rarity ->
+      val spec = com.example.game.ui.components.RarityVisuals.forRarity(rarity)
+      assertEquals(rarity, spec.rarity)
+      assertTrue(seenPairs.add(spec.primaryColor.value.toLong() to spec.secondaryColor.value.toLong()))
+      if (rarity.tier >= 15) {
+        assertNotNull("High tier ${rarity.displayName} should include tertiary gradient stop", spec.tertiaryColor)
+      }
+      if (rarity.tier >= 11) {
+        assertTrue(spec.hasShimmerAccent)
+      }
+    }
+    assertTrue(
+      com.example.game.ui.components.RarityVisuals.forRarity(Rarity.UNIQUE).borderWidth >
+        com.example.game.ui.components.RarityVisuals.forRarity(Rarity.COMMON).borderWidth
+    )
+  }
 }
